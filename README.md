@@ -210,7 +210,7 @@ stateDiagram-v2
 
 ## Wireframe
 
-![Gameplay wireframe](./docs/wireframe.png)
+![Gameplay wireframe](./docs/wireframes/wireframe.png)
 
 A normal combat room: the HUD at the top shows hearts, the soul meter and a minimap; the room has four doors (locked until it is cleared), rocks, hazards (spikes, lava, a fire jet) and the three enemy types. In boss rooms a boss health bar is shown under the room.
 
