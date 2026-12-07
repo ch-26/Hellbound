@@ -1,14 +1,7 @@
 // Every typedef used by more than one file goes in here, so the whole game
 // shares one definition. A typedef only one file uses can stay in that file.
-//
-// For example:
-//
-// /** Where an enemy spawns, read from a level's JSON. */
-// type SpawnPoint = {
-// 	x: number;
-// 	y: number;
-// 	type: EnemyType;
-// };
+
+import type Vector from "@lib/Vector.js";
 
 declare global {
 	/** One frame's rectangle on a sprite sheet, used by Sprite.loadByConfig(). */
@@ -19,9 +12,67 @@ declare global {
 		height: number;
 	};
 
-	// Uncomment if you load lib/Matter.js in index.html.
-	// // biome-ignore lint/suspicious/noExplicitAny: this copy of Matter ships without types.
-	// const Matter: any;
+	/** Cardinal facing direction for movement, aiming, and directional hazards. */
+	type Facing = "up" | "down" | "left" | "right";
+
+	/** A tile coordinate in room grid space. */
+	type GridCell = {
+		readonly col: number;
+		readonly row: number;
+	};
+
+	/** Owner tag for projectiles so they only damage the opposing side. */
+	type ProjectileOwnerType = "player" | "enemy";
+
+	/** Minimal interface shared by anything that can take damage from attacks or hazards. */
+	type DamageableEntity = {
+		readonly position: Vector;
+		readonly width: number;
+		readonly height: number;
+		readonly isDead: boolean;
+		readonly isRemoved: boolean;
+		getHitbox(): CollisionRectangle;
+		getCenter(): Vector;
+		takeDamage(amount: number, sourcePosition?: Vector): void;
+	};
+
+	/** Minimal room contract used by entities, projectiles, hazards, and pathfinding. */
+	type RoomContext = {
+		readonly columns: number;
+		readonly rows: number;
+		readonly tileSize: number;
+		readonly offsetX: number;
+		readonly offsetY: number;
+		isSolidTile(col: number, row: number): boolean;
+		isHazardTile(col: number, row: number): boolean;
+		isRectBlocked(rect: CollisionRectangle): boolean;
+		worldToGrid(x: number, y: number): GridCell;
+		gridToWorldCenter(col: number, row: number): Vector;
+		spawnProjectile(projectile: ProjectileLike): void;
+		getPlayer(): DamageableEntity;
+		getEntities(): readonly DamageableEntity[];
+	};
+
+	/** Projectile contract accepted by RoomContext.spawnProjectile(). */
+	type ProjectileLike = {
+		readonly owner: ProjectileOwnerType;
+		readonly isRemoved: boolean;
+		update(dt: number, room: RoomContext): void;
+		render(context: CanvasRenderingContext2D): void;
+	};
+
+	/** Configuration passed when constructing a Projectile. */
+	type ProjectileOptions = {
+		readonly x: number;
+		readonly y: number;
+		readonly vx: number;
+		readonly vy: number;
+		readonly damage: number;
+		readonly owner: ProjectileOwnerType;
+		readonly size?: number;
+		readonly color?: string;
+		readonly sprites?: readonly import("@lib/Sprite.js").default[];
+	};
 }
 
 export {};
