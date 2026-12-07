@@ -37,7 +37,7 @@ export default class PlayerWalkingState extends State {
 		} else {
 			player.facing = y < 0 ? Direction.Up : Direction.Down;
 		}
-		player.setAnimation(`walk-${player.facing}`);
+		player.setAnimation(`walk-${player.lookDirection}`);
 
 		// Normalise so diagonals aren't faster.
 		const length = Math.hypot(x, y);

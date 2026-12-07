@@ -24,7 +24,7 @@ export default class PlayerIdleState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
-		this.player.setAnimation(`idle-${this.player.facing}`);
+		this.player.setAnimation(`idle-${this.player.lookDirection}`);
 	}
 
 	/**

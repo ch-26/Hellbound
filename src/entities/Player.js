@@ -1,7 +1,8 @@
 import Animation from "@lib/Animation.js";
 import Sprite from "@lib/Sprite.js";
 import StateMachine from "@lib/StateMachine.js";
-import {  ImageName, PlayerStateName } from "@src/enums.js";
+import { ImageName, PlayerStateName } from "@src/enums.js";
+import SwordSlash from "@src/objects/SwordSlash.js";
 import PlayerIdleState from "@src/states/entity/player/PlayerIdleState.js";
 import PlayerWalkingState from "@src/states/entity/player/PlayerWalkingState.js";
 import Entity from "./Entity.js";
@@ -11,6 +12,9 @@ import Entity from "./Entity.js";
 
 const FRAME_SIZE = 32;
 const INVINCIBLE_DURATION = 1;
+
+const SLASH_COOLDOWN = 0.45; // Seconds between swings.
+const SLASH_DAMAGE = 1;
 
 /**
  * Builds frame rectangles for one row of the sheet.
@@ -61,6 +65,9 @@ export default class Player extends Entity {
 		this.speed = 100; // Pixels per second.
 		this.invincibleTimer = 0;
 
+		this.slashCooldown = 0;
+		this.slash = undefined;
+
 		const sprites = Sprite.loadByConfig(
 			services.images.get(ImageName.Player),
 			SPRITE_CONFIG,
@@ -104,6 +111,31 @@ export default class Player extends Entity {
 	}
 
 	/**
+	 * Reads the arrow keys as a swing direction.
+	 *
+	 * @returns {Facing | undefined} Direction to slash, or undefined if no arrow is held.
+	 */
+	getAttackInput() {
+		const { input } = this.services;
+
+		if (input.isKeyHeld("ArrowUp")) return "up";
+		if (input.isKeyHeld("ArrowDown")) return "down";
+		if (input.isKeyHeld("ArrowLeft")) return "left";
+		if (input.isKeyHeld("ArrowRight")) return "right";
+		return undefined;
+	}
+
+
+    /**
+	 * Where the player looks: the swing direction while slashing, otherwise where he walks.
+	 *
+	 * @returns {Facing} Direction for picking the animation.
+	 */
+    get lookDirection() {
+        return this.slash ? this.slash.direction : this.facing;
+    }
+
+	/**
 	 * Switches to an animation like "walk-left", restarting it only if it changed.
 	 *
 	 * @param {string} name Animation name.
@@ -142,7 +174,22 @@ export default class Player extends Entity {
 		this.stateMachine.update(dt);
 		this.currentAnimation.update(dt);
 		this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
-		// Later: sword attack goes here (arrow keys + cooldown), not in a state.
+		
+        this.slashCooldown = Math.max(0, this.slashCooldown - dt);
+
+		const attackDirection = this.getAttackInput();
+        
+		if (attackDirection && this.slashCooldown === 0) {
+			this.slash = new SwordSlash(this.services, this, attackDirection, SLASH_DAMAGE);
+			this.slashCooldown = SLASH_COOLDOWN;
+		}
+
+		if (this.slash) {
+			this.slash.update(dt, this.room);
+			if (this.slash.isDone) {
+				this.slash = undefined;
+			}
+		}
 	}
 
 	/**
@@ -150,19 +197,25 @@ export default class Player extends Entity {
 	 * @returns {void}
 	 */
 	render(context) {
-		// Flicker while invincible: skip every other tenth of a second.
-		if (this.invincibleTimer > 0 && Math.floor(this.invincibleTimer * 10) % 2) {
-			return;
+		const x = Math.floor(this.position.x);
+		const y = Math.floor(this.position.y);
+
+		// Flicker while invincible: skip the body every other tenth of a second.
+		const hidden =
+			this.invincibleTimer > 0 && Math.floor(this.invincibleTimer * 10) % 2;
+		if (!hidden) {
+			this.currentAnimation.getCurrentFrame().render(context, x, y);
 		}
 
-		this.currentAnimation
-			.getCurrentFrame()
-			.render(context, Math.floor(this.position.x), Math.floor(this.position.y));
+		this.slash?.render(context);
 
-		if (this.services.debug.isVisible) {
-			const { x, y, width, height } = this.getHitbox();
-			context.strokeStyle = "lime";
-			context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+		// Cooldown bar under the feet: fills back up as the sword recharges.
+		if (this.slashCooldown > 0) {
+			const filled = 16 * (1 - this.slashCooldown / SLASH_COOLDOWN);
+			context.fillStyle = "#3a3a3a";
+			context.fillRect(x + 8, y + 30, 16, 2);
+			context.fillStyle = "#ffffff";
+			context.fillRect(x + 8, y + 30, filled, 2);
 		}
 	}
 }
