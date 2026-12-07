@@ -1,23 +1,45 @@
-export const TILE_SIZE = 32;
-export const ROOM_OFFSET_Y = 40; // Space for the HUD above the room.
+import Vector from "@lib/Vector.js";
+import { HUD_HEIGHT, ROOM_COLUMNS, ROOM_ROWS, TILE_SIZE } from "@src/config.js";
 
+// # wall, R rock, L lava, . floor. 20 columns x 11 rows.
 const TEST_LAYOUT = [
 	"####################",
 	"#..................#",
 	"#..R...........R...#",
 	"#..................#",
-	"#.......RR.........#",
-	"#.......RR.........#",
+	"#.......RR.....LL..#",
+	"#.......RR.....LL..#",
 	"#..................#",
 	"#..R...........R...#",
+	"#..................#",
 	"#..................#",
 	"####################",
 ];
 
+/** @type {Record<string, string>} */
+const TILE_COLORS = { "#": "#4a1c1c", R: "#6b5a55", L: "#d9581a", ".": "#2a0f0f" };
+
 /**
- * One room of a floor: a grid of tiles plus everything inside it.
+ * One room of a floor: a tile grid plus the entities and projectiles inside it.
+ *
+ * @implements {RoomContext}
  */
 export default class Room {
+	columns = ROOM_COLUMNS;
+	rows = ROOM_ROWS;
+	tileSize = TILE_SIZE;
+	offsetX = 0;
+	offsetY = HUD_HEIGHT;
+
+	/** @type {DamageableEntity | undefined} */
+	player;
+
+	/** @type {DamageableEntity[]} */
+	entities = [];
+
+	/** @type {ProjectileLike[]} */
+	projectiles = [];
+
 	/**
 	 * @param {readonly string[]} [layout=TEST_LAYOUT] Rows of tile characters.
 	 */
@@ -26,34 +48,38 @@ export default class Room {
 	}
 
 	/**
-	 * Whether the tile at a grid position blocks movement. Outside the grid counts as solid.
-	 *
-	 * @param {number} column Tile column.
+	 * @param {number} col Tile column.
 	 * @param {number} row Tile row.
-	 * @returns {boolean} Whether the tile is solid.
+	 * @returns {boolean} Whether the tile blocks movement (outside the grid counts as solid).
 	 */
-	isSolidTile(column, row) {
-		const tile = this.layout[row]?.[column];
+	isSolidTile(col, row) {
+		const tile = this.layout[row]?.[col];
 		return tile === undefined || tile === "#" || tile === "R";
 	}
 
 	/**
-	 * Whether a rectangle overlaps any solid tile.
-	 *
-	 * @param {CollisionRectangle} rect Rectangle in canvas pixels.
-	 * @returns {boolean} Whether it touches a wall or rock.
+	 * @param {number} col Tile column.
+	 * @param {number} row Tile row.
+	 * @returns {boolean} Whether the tile is lava.
 	 */
-	collidesWithWall(rect) {
-		const left = Math.floor(rect.x / TILE_SIZE);
-		const right = Math.floor((rect.x + rect.width - 1) / TILE_SIZE);
-		const top = Math.floor((rect.y - ROOM_OFFSET_Y) / TILE_SIZE);
-		const bottom = Math.floor(
-			(rect.y + rect.height - 1 - ROOM_OFFSET_Y) / TILE_SIZE,
+	isHazardTile(col, row) {
+		return this.layout[row]?.[col] === "L";
+	}
+
+	/**
+	 * @param {CollisionRectangle} rect Rectangle in canvas pixels.
+	 * @returns {boolean} Whether it overlaps any wall or rock.
+	 */
+	isRectBlocked(rect) {
+		const topLeft = this.worldToGrid(rect.x, rect.y);
+		const bottomRight = this.worldToGrid(
+			rect.x + rect.width - 1,
+			rect.y + rect.height - 1,
 		);
 
-		for (let row = top; row <= bottom; row++) {
-			for (let column = left; column <= right; column++) {
-				if (this.isSolidTile(column, row)) {
+		for (let row = topLeft.row; row <= bottomRight.row; row++) {
+			for (let col = topLeft.col; col <= bottomRight.col; col++) {
+				if (this.isSolidTile(col, row)) {
 					return true;
 				}
 			}
@@ -63,22 +89,80 @@ export default class Room {
 	}
 
 	/**
+	 * @param {number} x Canvas x.
+	 * @param {number} y Canvas y.
+	 * @returns {GridCell} Tile containing that point.
+	 */
+	worldToGrid(x, y) {
+		return {
+			col: Math.floor((x - this.offsetX) / this.tileSize),
+			row: Math.floor((y - this.offsetY) / this.tileSize),
+		};
+	}
+
+	/**
+	 * @param {number} col Tile column.
+	 * @param {number} row Tile row.
+	 * @returns {Vector} Center of that tile in canvas pixels.
+	 */
+	gridToWorldCenter(col, row) {
+		return new Vector(
+			this.offsetX + col * this.tileSize + this.tileSize / 2,
+			this.offsetY + row * this.tileSize + this.tileSize / 2,
+		);
+	}
+
+	/**
+	 * @param {ProjectileLike} projectile Projectile to add.
+	 * @returns {void}
+	 */
+	spawnProjectile(projectile) {
+		this.projectiles.push(projectile);
+	}
+
+	/** @returns {DamageableEntity} The player in this room. */
+	getPlayer() {
+		if (!this.player) {
+			throw new Error("Room has no player yet.");
+		}
+		return this.player;
+	}
+
+	/** @returns {readonly DamageableEntity[]} Enemies in this room. */
+	getEntities() {
+		return this.entities;
+	}
+
+	/**
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(dt) {
+		for (const projectile of this.projectiles) {
+			projectile.update(dt, this);
+		}
+		this.projectiles = this.projectiles.filter((p) => !p.isRemoved);
+	}
+
+	/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
 	render(context) {
-		const colors = { "#": "#4a1c1c", R: "#6b5a55", ".": "#2a0f0f" };
-
 		this.layout.forEach((line, row) => {
-			[...line].forEach((tile, column) => {
-				context.fillStyle = colors[/** @type {"#" | "R" | "."} */ (tile)];
+			[...line].forEach((tile, col) => {
+				context.fillStyle = TILE_COLORS[tile];
 				context.fillRect(
-					column * TILE_SIZE,
-					ROOM_OFFSET_Y + row * TILE_SIZE,
-					TILE_SIZE,
-					TILE_SIZE,
+					this.offsetX + col * this.tileSize,
+					this.offsetY + row * this.tileSize,
+					this.tileSize,
+					this.tileSize,
 				);
 			});
 		});
+
+		for (const projectile of this.projectiles) {
+			projectile.render(context);
+		}
 	}
 }
