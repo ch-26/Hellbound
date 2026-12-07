@@ -28,7 +28,7 @@ export default class Projectile {
 	/** @type {string} */
 	color;
 
-	/** @type {Animation<import("@lib/Sprite.js").default> | undefined} */
+	/** @type {Animation<Sprite> | undefined} */
 	animation;
 
 	/** @type {boolean} */
@@ -128,7 +128,10 @@ export default class Projectile {
 			const angle = Math.atan2(this.velocity.y, this.velocity.x) + Math.PI;
 
 			context.save();
-			context.translate(Math.round(this.position.x), Math.round(this.position.y));
+			context.translate(
+				Math.round(this.position.x),
+				Math.round(this.position.y),
+			);
 			context.rotate(angle);
 			sprite.render(context, -sprite.width / 2, -sprite.height / 2);
 			context.restore();
@@ -138,7 +141,13 @@ export default class Projectile {
 		context.save();
 		context.fillStyle = this.color;
 		context.beginPath();
-		context.arc(this.position.x, this.position.y, this.size / 2, 0, Math.PI * 2);
+		context.arc(
+			this.position.x,
+			this.position.y,
+			this.size / 2,
+			0,
+			Math.PI * 2,
+		);
 		context.fill();
 		context.restore();
 	}
