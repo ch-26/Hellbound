@@ -58,3 +58,6 @@ export const FIRE_JET_IDLE_DURATION = 2.0;
 export const FIRE_JET_WARNING_DURATION = 0.5;
 export const FIRE_JET_ACTIVE_DURATION = 1.2;
 export const FIRE_JET_MAX_TILES = 4;
+
+// Each stat upgrade adds this much of the base value (0.2 = +20%).
+export const UPGRADE_BONUS = 0.2;

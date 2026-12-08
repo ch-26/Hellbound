@@ -5,12 +5,15 @@ export const StateName = {
 	Instructions: "instructions",
 	Play: "play",
 	GameOver: "game-over",
+	Upgrade: "upgrade",
 };
 
 export const FontName = {};
 
 export const ImageName = {
 	Player: "player",
+	Heart: "heart",
+	Shield: "shield",
 	DemonChaser: "demon-chaser",
 	FallenAngelChaser: "fallen-angel-chaser",
 	DragonShooter: "dragon-shooter",
@@ -21,6 +24,13 @@ export const ImageName = {
 	ImpShooter: "imp-shooter",
 	SmallSkullCharger: "small-skull-charger",
 	Level1Tileset: "level-1-tileset",
+	SpeedUpCard: "speed-up-card",
+	AttackUpCard: "attack-up-card",
+	DefenseUpCard: "defense-up-card",
+	HealthUpCard: "health-up-card",
+	SawCard: "saw-card",
+	DemonicArmCard: "demonic-arm-card",
+	PlaceHolderCard: "place-holder-card",
 };
 
 export const SoundName = {
@@ -63,4 +73,11 @@ export const HazardType = /** @type {const} */ ({
 export const ProjectileOwner = /** @type {const} */ ({
 	Player: "player",
 	Enemy: "enemy",
+});
+
+export const UpgradeType = /** @type {const} */ ({
+	Speed: "speed",
+	Attack: "attack",
+	Defense: "defense",
+	Health: "health",
 });

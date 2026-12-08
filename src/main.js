@@ -21,6 +21,7 @@ import GameOverState from "./states/GameOverState.js";
 import InstructionsState from "./states/InstructionsState.js";
 import PlayState from "./states/PlayState.js";
 import TitleScreenState from "./states/TitleScreenState.js";
+import UpgradeState from "./states/UpgradeState.js";
 
 const game = new Game(
 	new Canvas(CANVAS_WIDTH, CANVAS_HEIGHT, { pixelArt: PIXEL_ART }),
@@ -32,6 +33,7 @@ const game = new Game(
 game.addState(StateName.TitleScreen, TitleScreenState);
 game.addState(StateName.Instructions, InstructionsState);
 game.addState(StateName.Play, PlayState);
+game.addState(StateName.Upgrade, UpgradeState);
 game.addState(StateName.GameOver, GameOverState);
 
 game.services.stateMachine.change(StateName.TitleScreen);

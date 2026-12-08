@@ -2,7 +2,13 @@ import Animation from "@lib/Animation.js";
 import { pickRandomElement } from "@lib/Random.js";
 import Sprite from "@lib/Sprite.js";
 import StateMachine from "@lib/StateMachine.js";
-import { ImageName, PlayerStateName, SoundName } from "@src/enums.js";
+import { UPGRADE_BONUS } from "@src/config.js";
+import {
+	ImageName,
+	PlayerStateName,
+	SoundName,
+	UpgradeType,
+} from "@src/enums.js";
 import SwordSlash from "@src/objects/SwordSlash.js";
 import PlayerIdleState from "@src/states/entity/player/PlayerIdleState.js";
 import PlayerWalkingState from "@src/states/entity/player/PlayerWalkingState.js";
@@ -16,6 +22,7 @@ const INVINCIBLE_DURATION = 1;
 
 const SLASH_COOLDOWN = 0.45; // Seconds between swings.
 const SLASH_DAMAGE = 1;
+const BASE_SPEED = 100; // Pixels per second.
 const SLASH_SOUNDS = [SoundName.Slash1, SoundName.Slash2];
 
 /**
@@ -56,7 +63,7 @@ export default class Player extends Entity {
 	 * @param {number} y Starting y.
 	 */
 	constructor(services, room, x, y) {
-		super(services, x, y, FRAME_SIZE, FRAME_SIZE, 6, {
+		super(services, x, y, FRAME_SIZE, FRAME_SIZE, 3, {
 			offsetX: 9,
 			offsetY: 16,
 			width: 14,
@@ -64,7 +71,18 @@ export default class Player extends Entity {
 		});
 
 		this.room = room;
-		this.speed = 100; // Pixels per second.
+
+		this.speed = BASE_SPEED;
+		this.damage = SLASH_DAMAGE;
+
+		// How many times each upgrade has been picked. Every pick adds
+		// UPGRADE_BONUS of the base value, so they add up (20%, 40%, 60%...).
+		this.speedUps = 0;
+		this.attackUps = 0;
+
+		/** Hits the player can take before health starts going down. */
+		this.shield = 0;
+
 		this.invincibleTimer = 0;
 
 		this.slashCooldown = 0;
@@ -151,7 +169,34 @@ export default class Player extends Entity {
 	}
 
 	/**
-	 * Loses health unless still invincible from the last hit.
+	 * Applies a card the player picked.
+	 *
+	 * @param {string | undefined} type Which upgrade it is (see UpgradeType).
+	 * @returns {void}
+	 */
+	applyUpgrade(type) {
+		switch (type) {
+			case UpgradeType.Health:
+				// Gives back one heart, but never goes above the max.
+				this.heal(1);
+				break;
+			case UpgradeType.Defense:
+				this.shield += 1;
+				break;
+			case UpgradeType.Attack:
+				this.attackUps += 1;
+				this.damage = SLASH_DAMAGE * (1 + UPGRADE_BONUS * this.attackUps);
+				break;
+			case UpgradeType.Speed:
+				this.speedUps += 1;
+				this.speed = BASE_SPEED * (1 + UPGRADE_BONUS * this.speedUps);
+				break;
+		}
+	}
+
+	/**
+	 * Loses a shield, or health once none are left, unless still invincible
+	 * from the last hit.
 	 *
 	 * @param {number} amount Health to lose.
 	 * @param {Vector} [sourcePosition] Where the hit came from.
@@ -162,7 +207,11 @@ export default class Player extends Entity {
 			return;
 		}
 
-		super.takeDamage(amount, sourcePosition);
+		if (this.shield > 0) {
+			this.shield -= 1;
+		} else {
+			super.takeDamage(amount, sourcePosition);
+		}
 		this.invincibleTimer = INVINCIBLE_DURATION;
 	}
 
@@ -186,7 +235,7 @@ export default class Player extends Entity {
 				this.services,
 				this,
 				attackDirection,
-				SLASH_DAMAGE,
+				this.damage,
 			);
 			this.slashCooldown = SLASH_COOLDOWN;
 		}

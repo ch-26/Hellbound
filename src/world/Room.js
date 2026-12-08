@@ -1,7 +1,9 @@
 import Sprite from "@lib/Sprite.js";
 import Vector from "@lib/Vector.js";
 import { HUD_HEIGHT, ROOM_COLUMNS, ROOM_ROWS, TILE_SIZE } from "@src/config.js";
+import Enemy from "@src/entities/enemies/Enemy.js";
 import { ImageName } from "@src/enums.js";
+import Soul from "@src/objects/Soul.js";
 import { DEMO_LAYOUT } from "./layouts.js";
 
 /** @import Entity from "@src/entities/Entity.js" */
@@ -32,6 +34,16 @@ export default class Room {
 
 	/** @type {ProjectileLike[]} */
 	projectiles = [];
+
+	/** @type {Soul[]} Souls on the floor, waiting to be picked up. */
+	souls = [];
+
+	/**
+	 * Called when the player picks up a soul. PlayState sets this.
+	 *
+	 * @type {() => void}
+	 */
+	onSoulCollected = () => {};
 
 	/**
 	 * @param {GameServices} services Shared game services.
@@ -241,12 +253,24 @@ export default class Room {
 		for (const entity of this.entities) {
 			entity.update(dt, this);
 		}
+		// An enemy that has finished dying leaves a soul where it fell.
+		for (const entity of this.entities) {
+			if (entity.isRemoved && entity instanceof Enemy) {
+				const center = entity.getCenter();
+				this.souls.push(new Soul(center.x, center.y));
+			}
+		}
 		this.entities = this.entities.filter((e) => !e.isRemoved);
 
 		for (const projectile of this.projectiles) {
 			projectile.update(dt, this);
 		}
 		this.projectiles = this.projectiles.filter((p) => !p.isRemoved);
+
+		for (const soul of this.souls) {
+			soul.update(dt, this);
+		}
+		this.souls = this.souls.filter((s) => !s.isRemoved);
 	}
 
 	/**
@@ -329,6 +353,9 @@ export default class Room {
 			});
 		});
 
+		for (const soul of this.souls) {
+			soul.render(context);
+		}
 		for (const entity of this.entities) {
 			entity.render(context);
 		}

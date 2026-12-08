@@ -82,6 +82,60 @@ export const imageDefinitions = [
 		width: 320,
 		height: 320,
 	},
+	{
+		name: ImageName.Heart,
+		path: "./assets/images/heart.png",
+		width: 43,
+		height: 37,
+	},
+	{
+		name: ImageName.SpeedUpCard,
+		path: "./assets/images/speed-up-card.png",
+		width: 86,
+		height: 128,
+	},
+	{
+		name: ImageName.AttackUpCard,
+		path: "./assets/images/attack-up-card.png",
+		width: 86,
+		height: 128,
+	},
+	{
+		name: ImageName.DefenseUpCard,
+		path: "./assets/images/defense-up-card.png",
+		width: 86,
+		height: 128,
+	},
+	{
+		name: ImageName.HealthUpCard,
+		path: "./assets/images/health-up-card.png",
+		width: 86,
+		height: 128,
+	},
+	{
+		name: ImageName.SawCard,
+		path: "./assets/images/saw-card.png",
+		width: 86,
+		height: 128,
+	},
+	{
+		name: ImageName.DemonicArmCard,
+		path: "./assets/images/demonic-arm-card.png",
+		width: 86,
+		height: 128,
+	},
+	{
+		name: ImageName.PlaceHolderCard,
+		path: "./assets/images/place-holder-card.png",
+		width: 86,
+		height: 128,
+	},
+	{
+		name: ImageName.Shield,
+		path: "./assets/images/shield.png",
+		width: 39,
+		height: 42,
+	},
 ];
 
 /**
