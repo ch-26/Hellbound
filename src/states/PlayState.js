@@ -9,6 +9,14 @@ import Player from "@src/entities/Player.js";
 import { StateName } from "@src/enums.js";
 import { drawDebugBox } from "@src/services/DebugDraw.js";
 import Room from "@src/world/Room.js";
+
+
+/**
+ * Which layout letter spawns which enemy.
+ *
+ * @type {Record<string, new (services: GameServices, x: number, y: number) => Entity>}
+ */
+const ENEMY_SPAWNS = { c: Chaser, s: Shooter, x: Charger };
 /**
  * Runs the game itself.
  *
@@ -21,6 +29,8 @@ export default class PlayState extends State {
 	/** @type {Player} */
 	player = new Player(this.game, this.room, 64, 120);
 
+	
+
 	/**
 	 * @param {unknown} props Transition data.
 	 * @returns {void}
@@ -32,17 +42,18 @@ export default class PlayState extends State {
 		const start = this.room.getSpawns("p")[0] ?? { x: 64, y: 96 };
 		this.player = new Player(this.game, this.room, start.x, start.y);
 		this.room.player = this.player;
-		this.room.entities = [
-			new Chaser(this.game, 17 * TILE_SIZE, HUD_HEIGHT + 2 * TILE_SIZE),
-			new Shooter(this.game, 17 * TILE_SIZE, HUD_HEIGHT + 8 * TILE_SIZE),
-			new Charger(this.game, 11 * TILE_SIZE, HUD_HEIGHT + 2 * TILE_SIZE),
-		];
+		
 
 		// Training dummies: a plain Entity draws as a grey box and flashes when hit.
 		for (const spot of this.room.getSpawns("d")) {
 			this.room.entities.push(
 				new Entity(this.game, spot.x, spot.y, 32, 32, 999),
 			);
+		}
+		for (const [marker, EnemyClass] of Object.entries(ENEMY_SPAWNS)) {
+			for (const spot of this.room.getSpawns(marker)) {
+				this.room.entities.push(new EnemyClass(this.game, spot.x, spot.y));
+			}
 		}
 	}
 	/**
