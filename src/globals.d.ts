@@ -82,4 +82,10 @@ declare global {
 		readonly color?: string;
 		readonly sprites?: readonly Sprite[];
 	};
+	/** One upgrade card the player can be offered when they level up. */
+	type UpgradeCard = {
+		name: string;
+		/** Key of the card's image in ImageName. */
+		image: string;
+	};
 }

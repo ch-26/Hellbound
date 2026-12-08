@@ -21,9 +21,15 @@ const HEART_SPACING = 28; // Pixels from one heart to the next.
  */
 const ENEMY_SPAWNS = { c: Chaser, s: Shooter, x: Charger };
 /**
+ * @typedef {object} PlayProps
+ * @property {boolean} [resume] Keep the current run going (coming back from
+ *   the upgrade screen) instead of starting a new one.
+ */
+
+/**
  * Runs the game itself.
  *
- * @extends {State<unknown>}
+ * @extends {State<PlayProps>}
  */
 export default class PlayState extends State {
 	/** @type {Room} */
@@ -32,16 +38,33 @@ export default class PlayState extends State {
 	/** @type {Player} */
 	player = new Player(this.game, this.room, 64, 120);
 
+	/** Goes up by 1 for every soul picked up. Starts at 0. */
+	level = 0;
+
+	/** Souls picked up that haven't opened the upgrade screen yet. */
+	pendingLevelUps = 0;
+
 	/** One heart, drawn once for every point of health the player has left. */
 	heart = new Sprite(this.game.images.get(ImageName.Heart), 0, 0, 43, 37);
 
 	/**
-	 * @param {unknown} props Transition data.
+	 * @param {PlayProps} props Transition data.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
+
+		// Coming back from the upgrade screen: keep the run going.
+		if (props?.resume) {
+			return;
+		}
+
+		this.level = 0;
+		this.pendingLevelUps = 0;
 		this.room = new Room(this.game);
+		this.room.onSoulCollected = () => {
+			this.pendingLevelUps += 1;
+		};
 
 		const start = this.room.getSpawns("p")[0] ?? { x: 64, y: 96 };
 		this.player = new Player(this.game, this.room, start.x, start.y);
@@ -77,6 +100,16 @@ export default class PlayState extends State {
 
 		this.player.update(dt);
 		this.room.update(dt);
+
+		// A soul was picked up: level up and freeze the game to pick a card.
+		if (this.pendingLevelUps > 0) {
+			this.pendingLevelUps -= 1;
+			this.level += 1;
+			stateMachine.change(StateName.Upgrade, {
+				playState: this,
+				level: this.level,
+			});
+		}
 	}
 
 	/**
