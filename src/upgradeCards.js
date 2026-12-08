@@ -1,11 +1,22 @@
-import { ImageName } from "./enums.js";
-
+import { ImageName, UpgradeType } from "./enums.js";
 /** Stat cards, offered on odd levels (1, 3, 5, ...). */
 export const STAT_CARDS = [
-	{ name: "Speed Up", image: ImageName.SpeedUpCard },
-	{ name: "Attack Up", image: ImageName.AttackUpCard },
-	{ name: "Defense Up", image: ImageName.DefenseUpCard },
-	{ name: "Health Up", image: ImageName.HealthUpCard },
+	{ name: "Speed Up", image: ImageName.SpeedUpCard, type: UpgradeType.Speed },
+	{
+		name: "Attack Up",
+		image: ImageName.AttackUpCard,
+		type: UpgradeType.Attack,
+	},
+	{
+		name: "Defense Up",
+		image: ImageName.DefenseUpCard,
+		type: UpgradeType.Defense,
+	},
+	{
+		name: "Health Up",
+		image: ImageName.HealthUpCard,
+		type: UpgradeType.Health,
+	},
 ];
 
 /** Ability cards, offered on even levels (2, 4, 6, ...). */

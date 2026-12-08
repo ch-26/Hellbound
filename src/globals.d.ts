@@ -87,5 +87,7 @@ declare global {
 		name: string;
 		/** Key of the card's image in ImageName. */
 		image: string;
+		/** What the card does (see UpgradeType). Cards without one do nothing yet. */
+		type?: string;
 	};
 }

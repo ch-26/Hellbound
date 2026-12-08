@@ -130,6 +130,12 @@ export const imageDefinitions = [
 		width: 86,
 		height: 128,
 	},
+	{
+		name: ImageName.Shield,
+		path: "./assets/images/shield.png",
+		width: 39,
+		height: 42,
+	},
 ];
 
 /**

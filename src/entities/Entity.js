@@ -153,6 +153,15 @@ export default class Entity {
 		this.health = Math.max(0, this.health - amount);
 		this.flashTimer = ENTITY_FLASH_DURATION;
 	}
+	/**
+	 * Restores health, up to the maximum.
+	 *
+	 * @param {number} amount Health to restore.
+	 * @returns {void}
+	 */
+	heal(amount) {
+		this.health = Math.min(this.maxHealth, this.health + amount);
+	}
 
 	/**
 	 * Updates timers shared by all entities.

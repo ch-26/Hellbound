@@ -13,7 +13,9 @@ import Room from "@src/world/Room.js";
 
 // The heart image is 43x37, so this draws each one about 22x18.
 const HEART_SCALE = 0.5;
-const HEART_SPACING = 28; // Pixels from one heart to the next.
+// The shield image is 39x42.
+const SHIELD_SCALE = 0.5;
+const HEART_SPACING = 28; // Pixels from one heart or shield to the next.
 /**
  * Which layout letter spawns which enemy.
  *
@@ -46,6 +48,9 @@ export default class PlayState extends State {
 
 	/** One heart, drawn once for every point of health the player has left. */
 	heart = new Sprite(this.game.images.get(ImageName.Heart), 0, 0, 43, 37);
+
+	/** One shield, drawn after the hearts for every shield the player has. */
+	shield = new Sprite(this.game.images.get(ImageName.Shield), 0, 0, 39, 42);
 
 	/**
 	 * @param {PlayProps} props Transition data.
@@ -135,6 +140,12 @@ export default class PlayState extends State {
 	renderHearts(context) {
 		for (let i = 0; i < this.player.health; i++) {
 			this.heart.render(context, 8 + i * HEART_SPACING, 7, HEART_SCALE);
+		}
+
+		// Shields start where the hearts end, so they shift when health changes.
+		for (let i = 0; i < this.player.shield; i++) {
+			const slot = this.player.health + i;
+			this.shield.render(context, 8 + slot * HEART_SPACING, 6, SHIELD_SCALE);
 		}
 	}
 

@@ -13,6 +13,7 @@ export const FontName = {};
 export const ImageName = {
 	Player: "player",
 	Heart: "heart",
+	Shield: "shield",
 	DemonChaser: "demon-chaser",
 	FallenAngelChaser: "fallen-angel-chaser",
 	DragonShooter: "dragon-shooter",
@@ -72,4 +73,11 @@ export const HazardType = /** @type {const} */ ({
 export const ProjectileOwner = /** @type {const} */ ({
 	Player: "player",
 	Enemy: "enemy",
+});
+
+export const UpgradeType = /** @type {const} */ ({
+	Speed: "speed",
+	Attack: "attack",
+	Defense: "defense",
+	Health: "health",
 });

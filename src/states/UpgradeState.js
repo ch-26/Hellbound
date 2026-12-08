@@ -103,8 +103,10 @@ export default class UpgradeState extends State {
 			);
 		});
 
-		// Clicking a card picks it. The cards don't do anything yet.
+		// Clicking a card applies it and goes back to the game.
 		if (this.hovered !== -1 && input.isMouseButtonPressed(Input.MOUSE.LEFT)) {
+			const card = this.cards[this.hovered];
+			this.activeProps.playState.player.applyUpgrade(card.type);
 			stateMachine.change(StateName.Play, { resume: true });
 		}
 	}
