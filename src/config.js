@@ -6,7 +6,7 @@ export const CANVAS_HEIGHT = 384;
 export const PIXEL_ART = true;
 
 // Press this key in game to show or hide the debug panel.
-export const DEBUG_TOGGLE_KEY = "Q";
+export const DEBUG_TOGGLE_KEY = "B";
 
 // Tile and room layout dimensions.
 export const TILE_SIZE = 32;

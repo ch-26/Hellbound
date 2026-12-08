@@ -1,7 +1,10 @@
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, DEBUG_TOGGLE_KEY } from "@src/config.js";
+import { DEBUG_TOGGLE_KEY } from "@src/config.js";
+import Player from "@src/entities/Player.js";
 import { StateName } from "@src/enums.js";
+import { drawDebugBox } from "@src/services/DebugDraw.js";
+import Room from "@src/world/Room.js";
 
 /**
  * Runs the game itself.
@@ -9,11 +12,28 @@ import { StateName } from "@src/enums.js";
  * @extends {State<unknown>}
  */
 export default class PlayState extends State {
+	/** @type {Room} */
+	room = new Room();
+
+	/** @type {Player} */
+	player = new Player(this.game, this.room, 64, 120);
+
 	/**
-	 * @param {number} _dt Elapsed seconds.
+	 * @param {unknown} props Transition data.
 	 * @returns {void}
 	 */
-	update(_dt) {
+	enter(props) {
+		super.enter(props);
+		this.room = new Room();
+		this.player = new Player(this.game, this.room, 64, 120);
+		this.room.player = this.player;
+	}
+
+	/**
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(dt) {
 		const { debug, input, stateMachine } = this.game;
 
 		if (input.isKeyPressed(DEBUG_TOGGLE_KEY)) {
@@ -24,20 +44,39 @@ export default class PlayState extends State {
 		if (input.isKeyPressed(Input.KEYS.ENTER)) {
 			stateMachine.change(StateName.GameOver);
 		}
+
+		this.player.update(dt);
+		this.room.update(dt);
 	}
 
-	/**
+		/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
 	render(context) {
-		context.fillStyle = "white";
-		context.textAlign = "center";
-		context.font = "16px sans-serif";
-		context.fillText(
-			"Your game goes here. Press Enter to end.",
-			CANVAS_WIDTH / 2,
-			CANVAS_HEIGHT / 2,
-		);
+		this.room.render(context);
+		this.player.render(context);
+
+		if (this.game.debug.isVisible) {
+			this.renderDebug(context);
+		}
+	}
+
+	/**
+	 * Body boxes (where things can be hit) in green and yellow; damage boxes in red.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderDebug(context) {
+		drawDebugBox(context, this.player.getHitbox(), "lime");
+
+		for (const enemy of this.room.getEntities()) {
+			drawDebugBox(context, enemy.getHitbox(), "yellow");
+		}
+
+		if (this.player.slash) {
+			drawDebugBox(context, this.player.slash.getHitbox(), "red");
+		}
 	}
 }
