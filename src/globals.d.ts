@@ -41,6 +41,8 @@ declare global {
 		getHitbox(): CollisionRectangle;
 		getCenter(): Vector;
 		takeDamage(amount: number, sourcePosition?: Vector): void;
+		update(dt: number, room: RoomContext): void;
+		render(context: CanvasRenderingContext2D): void;
 	};
 
 	/** Minimal room contract used by entities, projectiles, hazards, and pathfinding. */

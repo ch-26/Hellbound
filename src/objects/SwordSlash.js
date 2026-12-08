@@ -37,7 +37,12 @@ const REACH = 20; // Pixels from the player's middle to the slash's middle.
 const ARC_LENGTH = 32 * SLASH_SCALE; // Width of the arc, across the swing.
 const ARC_DEPTH = 24 * SLASH_SCALE; // How far forward the arc reaches.
 
-const SWORD_FRAME = { x: 4 * FRAME_SIZE, y: 0, width: FRAME_SIZE, height: FRAME_SIZE };
+const SWORD_FRAME = {
+	x: 4 * FRAME_SIZE,
+	y: 0,
+	width: FRAME_SIZE,
+	height: FRAME_SIZE,
+};
 const GRIP = { x: 16, y: 26 }; // Where the hand holds the sword, inside its 32x32 cell.
 const HAND = { x: 16, y: 18 }; // Where the hand is, inside the player's 32x32 frame.
 const SWING_ARC = 2; // Radians the blade sweeps through (~115°).
@@ -53,7 +58,7 @@ export default class SwordSlash {
 
 	isDone = false;
 
-    elapsed = 0;
+	elapsed = 0;
 
 	/**
 	 * @param {GameServices} services Shared game services.
@@ -112,7 +117,7 @@ export default class SwordSlash {
 	 * @returns {void}
 	 */
 	update(dt, room) {
-        this.elapsed += dt;
+		this.elapsed += dt;
 		this.animation.update(dt);
 
 		if (this.animation.isDone()) {
@@ -141,7 +146,7 @@ export default class SwordSlash {
 	 * @returns {void}
 	 */
 	render(context) {
-        this.renderSword(context);
+		this.renderSword(context);
 		const center = this.getCenter();
 
 		context.save();
@@ -153,7 +158,7 @@ export default class SwordSlash {
 		context.restore();
 	}
 
-    	/**
+	/**
 	 * Draws the sword rotating around its grip, sweeping across the swing direction.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.

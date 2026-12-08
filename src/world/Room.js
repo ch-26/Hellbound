@@ -17,7 +17,12 @@ const TEST_LAYOUT = [
 ];
 
 /** @type {Record<string, string>} */
-const TILE_COLORS = { "#": "#4a1c1c", R: "#6b5a55", L: "#d9581a", ".": "#2a0f0f" };
+const TILE_COLORS = {
+	"#": "#4a1c1c",
+	R: "#6b5a55",
+	L: "#d9581a",
+	".": "#2a0f0f",
+};
 
 /**
  * One room of a floor: a tile grid plus the entities and projectiles inside it.
@@ -138,6 +143,11 @@ export default class Room {
 	 * @returns {void}
 	 */
 	update(dt) {
+		for (const entity of this.entities) {
+			entity.update(dt, this);
+		}
+		this.entities = this.entities.filter((e) => !e.isRemoved);
+
 		for (const projectile of this.projectiles) {
 			projectile.update(dt, this);
 		}
@@ -160,6 +170,10 @@ export default class Room {
 				);
 			});
 		});
+
+		for (const entity of this.entities) {
+			entity.render(context);
+		}
 
 		for (const projectile of this.projectiles) {
 			projectile.render(context);

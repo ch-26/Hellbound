@@ -1,6 +1,9 @@
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
-import { DEBUG_TOGGLE_KEY } from "@src/config.js";
+import { DEBUG_TOGGLE_KEY, HUD_HEIGHT, TILE_SIZE } from "@src/config.js";
+import Charger from "@src/entities/enemies/Charger.js";
+import Chaser from "@src/entities/enemies/Chaser.js";
+import Shooter from "@src/entities/enemies/Shooter.js";
 import Player from "@src/entities/Player.js";
 import { StateName } from "@src/enums.js";
 import { drawDebugBox } from "@src/services/DebugDraw.js";
@@ -27,6 +30,11 @@ export default class PlayState extends State {
 		this.room = new Room();
 		this.player = new Player(this.game, this.room, 64, 120);
 		this.room.player = this.player;
+		this.room.entities = [
+			new Chaser(this.game, 17 * TILE_SIZE, HUD_HEIGHT + 2 * TILE_SIZE),
+			new Shooter(this.game, 17 * TILE_SIZE, HUD_HEIGHT + 8 * TILE_SIZE),
+			new Charger(this.game, 11 * TILE_SIZE, HUD_HEIGHT + 2 * TILE_SIZE),
+		];
 	}
 
 	/**
@@ -40,16 +48,16 @@ export default class PlayState extends State {
 			debug.setVisible(!debug.isVisible);
 		}
 
-		// Placeholder until the game has a real way to end.
-		if (input.isKeyPressed(Input.KEYS.ENTER)) {
+		if (input.isKeyPressed(Input.KEYS.ENTER) || this.player.isDead) {
 			stateMachine.change(StateName.GameOver);
+			return;
 		}
 
 		this.player.update(dt);
 		this.room.update(dt);
 	}
 
-		/**
+	/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
@@ -63,7 +71,8 @@ export default class PlayState extends State {
 	}
 
 	/**
-	 * Body boxes (where things can be hit) in green and yellow; damage boxes in red.
+	 * Body boxes (where things can be hit) in green and yellow; damage boxes in red;
+	 * Chaser pathfinding routes in cyan.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
@@ -73,6 +82,22 @@ export default class PlayState extends State {
 
 		for (const enemy of this.room.getEntities()) {
 			drawDebugBox(context, enemy.getHitbox(), "yellow");
+
+			if (enemy instanceof Chaser && enemy.path.length > 0) {
+				context.save();
+				context.strokeStyle = "cyan";
+				context.lineWidth = 1;
+				context.beginPath();
+				const start = enemy.getCenter();
+				context.moveTo(start.x, start.y);
+
+				for (const cell of enemy.path) {
+					const waypoint = this.room.gridToWorldCenter(cell.col, cell.row);
+					context.lineTo(waypoint.x, waypoint.y);
+				}
+				context.stroke();
+				context.restore();
+			}
 		}
 
 		if (this.player.slash) {
