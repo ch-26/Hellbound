@@ -1,6 +1,6 @@
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
-import { DEBUG_TOGGLE_KEY, HUD_HEIGHT, TILE_SIZE } from "@src/config.js";
+import { DEBUG_TOGGLE_KEY } from "@src/config.js";
 import Entity from "@src/entities/Entity.js";
 import Charger from "@src/entities/enemies/Charger.js";
 import Chaser from "@src/entities/enemies/Chaser.js";
@@ -9,7 +9,6 @@ import Player from "@src/entities/Player.js";
 import { StateName } from "@src/enums.js";
 import { drawDebugBox } from "@src/services/DebugDraw.js";
 import Room from "@src/world/Room.js";
-
 
 /**
  * Which layout letter spawns which enemy.
@@ -29,8 +28,6 @@ export default class PlayState extends State {
 	/** @type {Player} */
 	player = new Player(this.game, this.room, 64, 120);
 
-	
-
 	/**
 	 * @param {unknown} props Transition data.
 	 * @returns {void}
@@ -42,7 +39,6 @@ export default class PlayState extends State {
 		const start = this.room.getSpawns("p")[0] ?? { x: 64, y: 96 };
 		this.player = new Player(this.game, this.room, start.x, start.y);
 		this.room.player = this.player;
-		
 
 		// Training dummies: a plain Entity draws as a grey box and flashes when hit.
 		for (const spot of this.room.getSpawns("d")) {

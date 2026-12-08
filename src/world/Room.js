@@ -58,7 +58,10 @@ export default class Room {
 				[piece(0, 32), piece(32, 32)],
 			],
 			// lava[row % 4][col % 2]: the 64x128 lava block repeats seamlessly.
-			lava: [0, 1, 2, 3].map((row) => [piece(64, row * 32), piece(96, row * 32)]),
+			lava: [0, 1, 2, 3].map((row) => [
+				piece(64, row * 32),
+				piece(96, row * 32),
+			]),
 			// Horizontal wall: an 88px brick strip with end caps.
 			band: {
 				left: piece(0, 128),
