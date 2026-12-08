@@ -11,6 +11,7 @@ export const FontName = {};
 
 export const ImageName = {
 	Player: "player",
+	Heart: "heart",
 	DemonChaser: "demon-chaser",
 	FallenAngelChaser: "fallen-angel-chaser",
 	DragonShooter: "dragon-shooter",

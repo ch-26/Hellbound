@@ -82,6 +82,12 @@ export const imageDefinitions = [
 		width: 320,
 		height: 320,
 	},
+	{
+		name: ImageName.Heart,
+		path: "./assets/images/heart.png",
+		width: 43,
+		height: 37,
+	},
 ];
 
 /**

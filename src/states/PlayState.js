@@ -1,4 +1,5 @@
 import Input from "@lib/Input.js";
+import Sprite from "@lib/Sprite.js";
 import State from "@lib/State.js";
 import { DEBUG_TOGGLE_KEY } from "@src/config.js";
 import Entity from "@src/entities/Entity.js";
@@ -6,10 +7,13 @@ import Charger from "@src/entities/enemies/Charger.js";
 import Chaser from "@src/entities/enemies/Chaser.js";
 import Shooter from "@src/entities/enemies/Shooter.js";
 import Player from "@src/entities/Player.js";
-import { StateName } from "@src/enums.js";
+import { ImageName, StateName } from "@src/enums.js";
 import { drawDebugBox } from "@src/services/DebugDraw.js";
 import Room from "@src/world/Room.js";
 
+// The heart image is 43x37, so this draws each one about 22x18.
+const HEART_SCALE = 0.5;
+const HEART_SPACING = 28; // Pixels from one heart to the next.
 /**
  * Which layout letter spawns which enemy.
  *
@@ -27,6 +31,9 @@ export default class PlayState extends State {
 
 	/** @type {Player} */
 	player = new Player(this.game, this.room, 64, 120);
+
+	/** One heart, drawn once for every point of health the player has left. */
+	heart = new Sprite(this.game.images.get(ImageName.Heart), 0, 0, 43, 37);
 
 	/**
 	 * @param {unknown} props Transition data.
@@ -79,9 +86,22 @@ export default class PlayState extends State {
 	render(context) {
 		this.room.render(context);
 		this.player.render(context);
+		this.renderHearts(context);
 
 		if (this.game.debug.isVisible) {
 			this.renderDebug(context);
+		}
+	}
+
+	/**
+	 * Draws the player's health as hearts in the top left corner.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderHearts(context) {
+		for (let i = 0; i < this.player.health; i++) {
+			this.heart.render(context, 8 + i * HEART_SPACING, 7, HEART_SCALE);
 		}
 	}
 

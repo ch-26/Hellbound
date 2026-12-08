@@ -56,7 +56,7 @@ export default class Player extends Entity {
 	 * @param {number} y Starting y.
 	 */
 	constructor(services, room, x, y) {
-		super(services, x, y, FRAME_SIZE, FRAME_SIZE, 6, {
+		super(services, x, y, FRAME_SIZE, FRAME_SIZE, 3, {
 			offsetX: 9,
 			offsetY: 16,
 			width: 14,
