@@ -220,10 +220,9 @@ export default class Player extends Entity {
 			this.currentAnimation.getCurrentFrame().render(context, x, y);
 		}
 
-		if (!slashBehind) { 
+		if (!slashBehind) {
 			this.slash?.render(context);
 		}
-
 
 		// Cooldown bar under the feet: fills back up as the sword recharges.
 		if (this.slashCooldown > 0) {

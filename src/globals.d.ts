@@ -1,9 +1,16 @@
 // Every typedef used by more than one file goes in here, so the whole game
 // shares one definition. A typedef only one file uses can stay in that file.
 
-import type Vector from "@lib/Vector.js";
+import type SpriteValue from "@lib/Sprite.js";
+import type VectorValue from "@lib/Vector.js";
+import type ChargerEntity from "./entities/enemies/Charger.js";
 
 declare global {
+	// Runtime class aliases used by JSDoc across the application.
+	type Sprite = SpriteValue;
+	type Vector = VectorValue;
+	type Charger = ChargerEntity;
+
 	/** One frame's rectangle on a sprite sheet, used by Sprite.loadByConfig(). */
 	type SpriteFrameDefinition = {
 		x: number;
@@ -34,6 +41,8 @@ declare global {
 		getHitbox(): CollisionRectangle;
 		getCenter(): Vector;
 		takeDamage(amount: number, sourcePosition?: Vector): void;
+		update(dt: number, room: RoomContext): void;
+		render(context: CanvasRenderingContext2D): void;
 	};
 
 	/** Minimal room contract used by entities, projectiles, hazards, and pathfinding. */
@@ -71,8 +80,6 @@ declare global {
 		readonly owner: ProjectileOwnerType;
 		readonly size?: number;
 		readonly color?: string;
-		readonly sprites?: readonly import("@lib/Sprite.js").default[];
+		readonly sprites?: readonly Sprite[];
 	};
 }
-
-export {};

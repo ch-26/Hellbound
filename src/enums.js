@@ -35,11 +35,10 @@ export const Direction = /** @type {const} */ ({
 	Right: "right",
 });
 
-export const PlayerStateName = ({
+export const PlayerStateName = {
 	Idle: "idle",
 	Walking: "walking",
-});
-
+};
 
 export const EnemyType = /** @type {const} */ ({
 	Chaser: "chaser",
@@ -65,5 +64,3 @@ export const ProjectileOwner = /** @type {const} */ ({
 	Player: "player",
 	Enemy: "enemy",
 });
-
-
