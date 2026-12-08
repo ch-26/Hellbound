@@ -24,7 +24,6 @@ export default class PlayerIdleState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
-		this.player.setAnimation(`idle-${this.player.lookDirection}`);
 	}
 
 	/**
@@ -33,6 +32,7 @@ export default class PlayerIdleState extends State {
 	 */
 	update(_dt) {
 		const { x, y } = this.player.getMovementInput();
+        this.player.setAnimation(`idle-${this.player.lookDirection}`);
 
 		if (x !== 0 || y !== 0) {
 			this.player.stateMachine.change(PlayerStateName.Walking);

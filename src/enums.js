@@ -23,7 +23,10 @@ export const ImageName = {
 	Level1Tileset: "level-1-tileset",
 };
 
-export const SoundName = {};
+export const SoundName = {
+	Slash1: "slash1",
+	Slash2: "slash2",
+};
 
 export const Direction = /** @type {const} */ ({
 	Up: "up",
@@ -62,3 +65,5 @@ export const ProjectileOwner = /** @type {const} */ ({
 	Player: "player",
 	Enemy: "enemy",
 });
+
+

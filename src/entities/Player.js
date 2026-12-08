@@ -1,7 +1,8 @@
 import Animation from "@lib/Animation.js";
+import { pickRandomElement } from "@lib/Random.js";
 import Sprite from "@lib/Sprite.js";
 import StateMachine from "@lib/StateMachine.js";
-import { ImageName, PlayerStateName } from "@src/enums.js";
+import { ImageName, PlayerStateName, SoundName } from "@src/enums.js";
 import SwordSlash from "@src/objects/SwordSlash.js";
 import PlayerIdleState from "@src/states/entity/player/PlayerIdleState.js";
 import PlayerWalkingState from "@src/states/entity/player/PlayerWalkingState.js";
@@ -15,6 +16,7 @@ const INVINCIBLE_DURATION = 1;
 
 const SLASH_COOLDOWN = 0.45; // Seconds between swings.
 const SLASH_DAMAGE = 1;
+const SLASH_SOUNDS = [SoundName.Slash1, SoundName.Slash2];
 
 /**
  * Builds frame rectangles for one row of the sheet.
@@ -125,15 +127,14 @@ export default class Player extends Entity {
 		return undefined;
 	}
 
-
-    /**
+	/**
 	 * Where the player looks: the swing direction while slashing, otherwise where he walks.
 	 *
 	 * @returns {Facing} Direction for picking the animation.
 	 */
-    get lookDirection() {
-        return this.slash ? this.slash.direction : this.facing;
-    }
+	get lookDirection() {
+		return this.slash ? this.slash.direction : this.facing;
+	}
 
 	/**
 	 * Switches to an animation like "walk-left", restarting it only if it changed.
@@ -174,13 +175,19 @@ export default class Player extends Entity {
 		this.stateMachine.update(dt);
 		this.currentAnimation.update(dt);
 		this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
-		
-        this.slashCooldown = Math.max(0, this.slashCooldown - dt);
+
+		this.slashCooldown = Math.max(0, this.slashCooldown - dt);
 
 		const attackDirection = this.getAttackInput();
-        
+
 		if (attackDirection && this.slashCooldown === 0) {
-			this.slash = new SwordSlash(this.services, this, attackDirection, SLASH_DAMAGE);
+			this.services.sounds.play(pickRandomElement(SLASH_SOUNDS));
+			this.slash = new SwordSlash(
+				this.services,
+				this,
+				attackDirection,
+				SLASH_DAMAGE,
+			);
 			this.slashCooldown = SLASH_COOLDOWN;
 		}
 
@@ -203,11 +210,20 @@ export default class Player extends Entity {
 		// Flicker while invincible: skip the body every other tenth of a second.
 		const hidden =
 			this.invincibleTimer > 0 && Math.floor(this.invincibleTimer * 10) % 2;
+		// Slashing up: the sword is behind him, so draw it first.
+		const slashBehind = this.slash?.direction === "up";
+		if (slashBehind) {
+			this.slash?.render(context);
+		}
+
 		if (!hidden) {
 			this.currentAnimation.getCurrentFrame().render(context, x, y);
 		}
 
-		this.slash?.render(context);
+		if (!slashBehind) { 
+			this.slash?.render(context);
+		}
+
 
 		// Cooldown bar under the feet: fills back up as the sword recharges.
 		if (this.slashCooldown > 0) {

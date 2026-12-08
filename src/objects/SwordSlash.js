@@ -6,7 +6,8 @@ import { ImageName } from "@src/enums.js";
 /** @import Player from "@src/entities/Player.js" */
 
 const FRAME_SIZE = 32;
-const FRAME_DURATION = 0.05; // 6 frames → the slash lasts 0.3 s.
+const FRAME_DURATION = 0.035; //the slash lasts 0.21 s.
+const SLASH_SCALE = 1.2; // How much bigger to draw the crescent.
 
 // Crescent frames: player sheet row 1, columns 4–9. Drawn as a slash to the right.
 const SLASH_FRAMES = Array.from({ length: 6 }, (_, i) => ({
@@ -33,8 +34,14 @@ const ROTATION = {
 };
 
 const REACH = 20; // Pixels from the player's middle to the slash's middle.
-const ARC_LENGTH = 32; // Width of the arc, across the swing.
-const ARC_DEPTH = 24; // How far forward the arc reaches.
+const ARC_LENGTH = 32 * SLASH_SCALE; // Width of the arc, across the swing.
+const ARC_DEPTH = 24 * SLASH_SCALE; // How far forward the arc reaches.
+
+const SWORD_FRAME = { x: 4 * FRAME_SIZE, y: 0, width: FRAME_SIZE, height: FRAME_SIZE };
+const GRIP = { x: 16, y: 26 }; // Where the hand holds the sword, inside its 32x32 cell.
+const HAND = { x: 16, y: 18 }; // Where the hand is, inside the player's 32x32 frame.
+const SWING_ARC = 2; // Radians the blade sweeps through (~115°).
+const SLASH_DURATION = SLASH_FRAMES.length * FRAME_DURATION;
 
 /**
  * One sword swing. Follows the player, damages each enemy it touches once,
@@ -45,6 +52,8 @@ export default class SwordSlash {
 	alreadyHit = new Set();
 
 	isDone = false;
+
+    elapsed = 0;
 
 	/**
 	 * @param {GameServices} services Shared game services.
@@ -57,10 +66,11 @@ export default class SwordSlash {
 		this.direction = direction;
 		this.damage = damage;
 
-		const { slash } = Sprite.loadByConfig(
+		const { slash, sword } = Sprite.loadByConfig(
 			services.images.get(ImageName.Player),
-			{ slash: SLASH_FRAMES },
+			{ slash: SLASH_FRAMES, sword: [SWORD_FRAME] },
 		);
+		this.sword = sword[0];
 		this.animation = new Animation(slash, FRAME_DURATION, 1); // Play once.
 	}
 
@@ -102,6 +112,7 @@ export default class SwordSlash {
 	 * @returns {void}
 	 */
 	update(dt, room) {
+        this.elapsed += dt;
 		this.animation.update(dt);
 
 		if (this.animation.isDone()) {
@@ -130,6 +141,7 @@ export default class SwordSlash {
 	 * @returns {void}
 	 */
 	render(context) {
+        this.renderSword(context);
 		const center = this.getCenter();
 
 		context.save();
@@ -137,7 +149,29 @@ export default class SwordSlash {
 		context.rotate(ROTATION[this.direction]);
 		this.animation
 			.getCurrentFrame()
-			.render(context, -FRAME_SIZE / 2, -FRAME_SIZE / 2);
+			.render(context, -FRAME_SIZE / 2, -FRAME_SIZE / 2, SLASH_SCALE);
+		context.restore();
+	}
+
+    	/**
+	 * Draws the sword rotating around its grip, sweeping across the swing direction.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderSword(context) {
+		const progress = Math.min(this.elapsed / SLASH_DURATION, 1); // 0 → 1
+		const sweep = (progress - 0.5) * SWING_ARC; // -1 → +1 radians
+		// The sprite points up, which is -90°, so add 90° to aim it at ROTATION.
+		const angle = ROTATION[this.direction] + Math.PI / 2 + sweep;
+
+		context.save();
+		context.translate(
+			Math.floor(this.player.position.x + HAND.x),
+			Math.floor(this.player.position.y + HAND.y),
+		);
+		context.rotate(angle);
+		this.sword.render(context, -GRIP.x, -GRIP.y);
 		context.restore();
 	}
 }
