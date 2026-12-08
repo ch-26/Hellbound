@@ -1,11 +1,11 @@
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import { DEBUG_TOGGLE_KEY } from "@src/config.js";
+import Entity from "@src/entities/Entity.js";
 import Player from "@src/entities/Player.js";
 import { StateName } from "@src/enums.js";
 import { drawDebugBox } from "@src/services/DebugDraw.js";
 import Room from "@src/world/Room.js";
-
 /**
  * Runs the game itself.
  *
@@ -13,7 +13,7 @@ import Room from "@src/world/Room.js";
  */
 export default class PlayState extends State {
 	/** @type {Room} */
-	room = new Room();
+	room = new Room(this.game);
 
 	/** @type {Player} */
 	player = new Player(this.game, this.room, 64, 120);
@@ -24,11 +24,17 @@ export default class PlayState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
-		this.room = new Room();
-		this.player = new Player(this.game, this.room, 64, 120);
-		this.room.player = this.player;
-	}
+		this.room = new Room(this.game);
 
+		const start = this.room.getSpawns("p")[0] ?? { x: 64, y: 96 };
+		this.player = new Player(this.game, this.room, start.x, start.y);
+		this.room.player = this.player;
+
+		// Training dummies: a plain Entity draws as a grey box and flashes when hit.
+		for (const spot of this.room.getSpawns("d")) {
+			this.room.entities.push(new Entity(this.game, spot.x, spot.y, 32, 32, 999));
+		}
+	}
 	/**
 	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
@@ -49,7 +55,7 @@ export default class PlayState extends State {
 		this.room.update(dt);
 	}
 
-		/**
+	/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
