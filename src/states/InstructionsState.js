@@ -28,7 +28,7 @@ export default class InstructionsState extends State {
 		context.textAlign = "center";
 		context.font = "16px sans-serif";
 		context.fillText(
-			"Controls and goal go here",
+			"Demo version\nWASD for movement, arrow keys for attacks",
 			CANVAS_WIDTH / 2,
 			CANVAS_HEIGHT / 2,
 		);
