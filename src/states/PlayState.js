@@ -7,7 +7,7 @@ import Charger from "@src/entities/enemies/Charger.js";
 import Chaser from "@src/entities/enemies/Chaser.js";
 import Shooter from "@src/entities/enemies/Shooter.js";
 import Player from "@src/entities/Player.js";
-import { ImageName, StateName } from "@src/enums.js";
+import { ImageName, SoundName, StateName } from "@src/enums.js";
 import { drawDebugBox } from "@src/services/DebugDraw.js";
 import Room from "@src/world/Room.js";
 
@@ -22,6 +22,13 @@ const HEART_SPACING = 28; // Pixels from one heart or shield to the next.
  * @type {Record<string, new (services: GameServices, x: number, y: number) => Entity>}
  */
 const ENEMY_SPAWNS = { c: Chaser, s: Shooter, x: Charger };
+
+/**
+ * Loops for the whole run, including through the upgrade screen.
+ *
+ * @type {MusicTrack}
+ */
+const LEVEL_1_MUSIC = { sound: SoundName.Level1Music };
 /**
  * @typedef {object} PlayProps
  * @property {boolean} [resume] Keep the current run going (coming back from
@@ -58,6 +65,9 @@ export default class PlayState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
+
+		// Already playing (coming back from upgrades) means this does nothing.
+		this.game.music.play(LEVEL_1_MUSIC);
 
 		// Coming back from the upgrade screen: keep the run going.
 		if (props?.resume) {
@@ -99,6 +109,7 @@ export default class PlayState extends State {
 		}
 
 		if (input.isKeyPressed(Input.KEYS.ENTER) || this.player.isDead) {
+			this.game.music.stop();
 			stateMachine.change(StateName.GameOver);
 			return;
 		}

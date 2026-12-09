@@ -156,4 +156,9 @@ export const soundDefinitions = [
 		volume: 0.5,
 		size: 2,
 	},
+	{
+		name: SoundName.Level1Music,
+		path: "./assets/sounds/level-1-music.wav",
+		volume: 0.4,
+	},
 ];

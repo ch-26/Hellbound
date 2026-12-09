@@ -36,6 +36,7 @@ export const ImageName = {
 export const SoundName = {
 	Slash1: "slash1",
 	Slash2: "slash2",
+	Level1Music: "level-1-music",
 };
 
 export const Direction = /** @type {const} */ ({
