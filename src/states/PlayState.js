@@ -193,5 +193,11 @@ export default class PlayState extends State {
 		if (this.player.slash) {
 			drawDebugBox(context, this.player.slash.getHitbox(), "red");
 		}
+
+		for (const hazard of this.room.hazards) {
+			for (const rect of hazard.getDamageRects(this.room)) {
+				drawDebugBox(context, rect, "orange");
+			}
+		}
 	}
 }

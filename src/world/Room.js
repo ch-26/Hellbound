@@ -2,11 +2,24 @@ import Sprite from "@lib/Sprite.js";
 import Vector from "@lib/Vector.js";
 import { HUD_HEIGHT, ROOM_COLUMNS, ROOM_ROWS, TILE_SIZE } from "@src/config.js";
 import Enemy from "@src/entities/enemies/Enemy.js";
-import { ImageName } from "@src/enums.js";
+import { Direction, ImageName } from "@src/enums.js";
+import FireJet from "@src/objects/hazards/FireJet.js";
+import LavaTile from "@src/objects/hazards/LavaTile.js";
+import SpikeTrap from "@src/objects/hazards/SpikeTrap.js";
 import Soul from "@src/objects/Soul.js";
 import { DEMO_LAYOUT } from "./layouts.js";
 
 /** @import Entity from "@src/entities/Entity.js" */
+/** @import Hazard from "@src/objects/hazards/Hazard.js" */
+
+/** Layout symbols that spawn a directional FireJet. */
+/** @type {Record<string, Facing>} */
+const FIRE_JET_DIRECTIONS = {
+	"^": Direction.Up,
+	v: Direction.Down,
+	"<": Direction.Left,
+	">": Direction.Right,
+};
 
 /** Tiles you can't walk through that stand on floor. */
 const OBSTACLES = new Set(["I", "H"]);
@@ -37,6 +50,9 @@ export default class Room {
 
 	/** @type {Soul[]} Souls on the floor, waiting to be picked up. */
 	souls = [];
+
+	/** @type {Hazard[]} Active room hazards (lava, spike traps, fire jets). */
+	hazards = [];
 
 	/**
 	 * Called when the player picks up a soul. PlayState sets this.
@@ -90,6 +106,46 @@ export default class Room {
 			I: { sprite: piece(128, 0, 32, 64), footY: 63 },
 			H: { sprite: piece(160, 0, 32, 64), footY: 44 },
 		};
+
+		this.buildHazards(services);
+	}
+
+	/**
+	 * Populates this.hazards from layout markers (L lava, T spikes, ^ v < > fire jets).
+	 *
+	 * @param {GameServices} services Shared game services.
+	 * @returns {void}
+	 */
+	buildHazards(services) {
+		let spikeCount = 0;
+		let jetCount = 0;
+
+		this.layout.forEach((line, row) => {
+			[...line].forEach((tile, col) => {
+				const x = this.offsetX + col * this.tileSize;
+				const y = this.offsetY + row * this.tileSize;
+
+				if (tile === "L") {
+					this.hazards.push(new LavaTile(services, x, y, col, row));
+				} else if (tile === "T") {
+					this.hazards.push(
+						new SpikeTrap(services, x, y, (spikeCount % 2) * 0.9),
+					);
+					spikeCount += 1;
+				} else if (tile in FIRE_JET_DIRECTIONS) {
+					this.hazards.push(
+						new FireJet(
+							services,
+							x,
+							y,
+							FIRE_JET_DIRECTIONS[tile],
+							(jetCount % 2) * 1.0,
+						),
+					);
+					jetCount += 1;
+				}
+			});
+		});
 	}
 
 	/**
@@ -105,10 +161,10 @@ export default class Room {
 	/**
 	 * @param {number} col Tile column.
 	 * @param {number} row Tile row.
-	 * @returns {boolean} Whether the tile is lava.
+	 * @returns {boolean} Whether any hazard currently covers this tile.
 	 */
 	isHazardTile(col, row) {
-		return this.layout[row]?.[col] === "L";
+		return this.hazards.some((hazard) => hazard.coversTile(col, row, this));
 	}
 
 	/**
@@ -271,6 +327,12 @@ export default class Room {
 			soul.update(dt, this);
 		}
 		this.souls = this.souls.filter((s) => !s.isRemoved);
+
+		if (this.player) {
+			for (const hazard of this.hazards) {
+				hazard.update(dt, this);
+			}
+		}
 	}
 
 	/**
@@ -330,14 +392,17 @@ export default class Room {
 
 				if (tile === "#") {
 					this.renderWall(context, col, row, x, y);
-				} else if (tile === "L") {
-					this.tiles.lava[row % 4][col % 2].render(context, x, y);
 				} else {
-					// Floor, spawn letters and obstacles all stand on floor.
+					// Floor, hazards, spawn letters and obstacles all stand on floor.
 					this.tiles.floor[row % 2][col % 2].render(context, x, y);
 				}
 			});
 		});
+
+		// Pass 1.5: floor hazards (lava, spikes, fire jets) underneath entities and obstacles.
+		for (const hazard of this.hazards) {
+			hazard.render(context, this);
+		}
 
 		// Pass 2: obstacles, after all ground, since tall ones overlap the tile above.
 		this.layout.forEach((line, row) => {

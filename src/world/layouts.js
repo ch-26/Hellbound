@@ -1,7 +1,8 @@
 // Room layouts: 20 columns x 11 rows.
-// Tiles:  # wall   I lava pillar   H half pillar   L lava   . floor
+// Tiles:   # wall   I lava pillar   H half pillar   . floor
+// Hazards: L lava   T spike trap   ^ v < > fire jet (direction flame shoots)
 // Spawns (floor underneath): p player   d training dummy
-// Reserved for enemies: c chaser   s shooter   x charger
+// Enemies: c chaser   s shooter   x charger
 
 /** The original small test room. */
 export const TEST_LAYOUT = [
@@ -20,19 +21,19 @@ export const TEST_LAYOUT = [
 
 /**
  * Demo room for testing features:
- * - left: open area with dummies for sword combat
+ * - left: open area with spike traps and a downward fire jet
  * - middle: wall with a one-tile gap, for collision and Charger wall stuns
- * - right: pillars for pathfinding, and lava with a dummy beside it for hazards
+ * - right: pillars for pathfinding, lava pool, and a leftward fire jet
  */
 export const DEMO_LAYOUT = [
 	"####################",
-	"#p.......#.......c.#",
+	"#p.....v.#.......c.#",
 	"#....s...#..H...H..#",
-	"#........#.........#",
+	"#..T.....#.........#",
 	"#........H...LLL...#",
 	"#.........x...L....#",
-	"#........H...LLL...#",
-	"#........#.........#",
+	"#..T.....H...LLL...#",
+	"#........#........<#",
 	"#........#..H...H..#",
 	"#........#.........#",
 	"####################",
