@@ -10,16 +10,10 @@ import { ImageName } from "@src/enums.js";
 import Hazard from "@src/objects/hazards/Hazard.js";
 
 /**
- * Timed floor trap that cycles between retracted (safe), warning (spikes peeking out),
+ * Timed floor trap that cycles between retracted (idle), warning (spikes peeking out),
  * and active (spikes fully extended, damaging both player and enemies).
  */
 export default class SpikeTrap extends Hazard {
-	/** @type {"retracted" | "warning" | "active"} */
-	phase = "retracted";
-
-	/** @type {number} */
-	phaseTimer;
-
 	/** @type {Sprite} */
 	plateSprite;
 
@@ -36,8 +30,12 @@ export default class SpikeTrap extends Hazard {
 	 * @param {number} [initialDelay=0] Optional offset in seconds to stagger traps.
 	 */
 	constructor(services, x, y, initialDelay = 0) {
-		super(services, x, y, SPIKE_TRAP_DAMAGE);
-		this.phaseTimer = SPIKE_TRAP_RETRACTED_DURATION + initialDelay;
+		super(services, x, y, SPIKE_TRAP_DAMAGE, {
+			idle: SPIKE_TRAP_RETRACTED_DURATION,
+			warning: SPIKE_TRAP_WARNING_DURATION,
+			active: SPIKE_TRAP_ACTIVE_DURATION,
+			initialDelay,
+		});
 
 		const level2Sheet = services.images.get(ImageName.Level2Tileset);
 		const level1Sheet = services.images.get(ImageName.Level1Tileset);
@@ -46,47 +44,6 @@ export default class SpikeTrap extends Hazard {
 		this.plateSprite = new Sprite(level2Sheet, 28, 160, 28, 28);
 		this.peekSprite = new Sprite(level1Sheet, 224, 144, TILE_SIZE, 10);
 		this.spikeSprite = new Sprite(level1Sheet, 224, 144, TILE_SIZE, 24);
-	}
-
-	/** @returns {boolean} True only while spikes are fully extended. */
-	isActive() {
-		return this.phase === "active";
-	}
-
-	/** @returns {boolean} True only while spikes are in the warning phase. */
-	isWarning() {
-		return this.phase === "warning";
-	}
-
-	/** @returns {boolean} True only while spikes are retracted. */
-	isRetracted() {
-		return this.phase === "retracted";
-	}
-
-	/**
-	 * Advances the spike cycle timer and applies contact damage when extended.
-	 *
-	 * @param {number} dt Elapsed seconds.
-	 * @param {RoomContext} room Active room.
-	 * @returns {void}
-	 */
-	update(dt, room) {
-		this.phaseTimer -= dt;
-
-		if (this.phaseTimer <= 0) {
-			if (this.isRetracted()) {
-				this.phase = "warning";
-				this.phaseTimer = SPIKE_TRAP_WARNING_DURATION;
-			} else if (this.isWarning()) {
-				this.phase = "active";
-				this.phaseTimer = SPIKE_TRAP_ACTIVE_DURATION;
-			} else {
-				this.phase = "retracted";
-				this.phaseTimer = SPIKE_TRAP_RETRACTED_DURATION;
-			}
-		}
-
-		super.update(dt, room);
 	}
 
 	/**
@@ -102,12 +59,12 @@ export default class SpikeTrap extends Hazard {
 
 		this.plateSprite.render(context, x + 2, y + 2);
 
-		if (this.isWarning()) {
+		if (this.isWarning) {
 			this.peekSprite.render(context, x, y + 18);
 			return;
 		}
 
-		if (this.isActive()) {
+		if (this.isActive) {
 			this.spikeSprite.render(context, x, y + 4);
 		}
 	}

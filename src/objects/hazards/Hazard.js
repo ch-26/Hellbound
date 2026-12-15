@@ -3,9 +3,17 @@ import Vector from "@lib/Vector.js";
 import { HAZARD_DAMAGE_COOLDOWN, TILE_SIZE } from "@src/config.js";
 
 /**
+ * @typedef {object} HazardCycle
+ * @property {number} idle Seconds spent inactive between activations.
+ * @property {number} warning Seconds spent telegraphing before hurting.
+ * @property {number} active Seconds spent actively dealing damage.
+ * @property {number} [initialDelay=0] Extra offset on the first idle phase to stagger traps.
+ */
+
+/**
  * Base class for all room hazards (SpikeTrap, LavaTile, FireJet).
- * Damages both the player and enemies when active, using a per-entity
- * cooldown so standing on a hazard deals steady damage instead of instakilling.
+ * Owns shared damage cooldowns (hurting both player and enemies) and an optional
+ * idle -> warning -> active phase cycle. Hazards without a cycle stay active.
  */
 export default class Hazard {
 	/** @type {GameServices} */
@@ -23,6 +31,15 @@ export default class Hazard {
 	/** @type {number} */
 	damage;
 
+	/** @type {"idle" | "warning" | "active"} */
+	phase = "active";
+
+	/** @type {HazardCycle | null} */
+	cycle;
+
+	/** @type {number} */
+	phaseTimer = 0;
+
 	/** @type {Map<DamageableEntity, number>} */
 	cooldowns = new Map();
 
@@ -31,25 +48,45 @@ export default class Hazard {
 	 * @param {number} x Top-left x position in pixels.
 	 * @param {number} y Top-left y position in pixels.
 	 * @param {number} damage Damage dealt on contact.
+	 * @param {HazardCycle | null} [cycle=null] Optional timed cycle; null stays always active.
 	 * @param {number} [width=TILE_SIZE] Width in pixels.
 	 * @param {number} [height=TILE_SIZE] Height in pixels.
 	 */
-	constructor(services, x, y, damage, width = TILE_SIZE, height = TILE_SIZE) {
+	constructor(
+		services,
+		x,
+		y,
+		damage,
+		cycle = null,
+		width = TILE_SIZE,
+		height = TILE_SIZE,
+	) {
 		this.services = services;
 		this.position = new Vector(x, y);
 		this.damage = damage;
+		this.cycle = cycle;
 		this.width = width;
 		this.height = height;
+
+		if (cycle) {
+			this.phase = "idle";
+			this.phaseTimer = cycle.idle + (cycle.initialDelay ?? 0);
+		}
 	}
 
-	/**
-	 * Whether this hazard can currently deal damage.
-	 * Subclasses override this for timed or directional behavior.
-	 *
-	 * @returns {boolean} True when dangerous.
-	 */
-	isActive() {
-		return true;
+	/** @returns {boolean} True when this hazard is resting and safe. */
+	get isIdle() {
+		return this.phase === "idle";
+	}
+
+	/** @returns {boolean} True while this hazard is telegraphing an upcoming activation. */
+	get isWarning() {
+		return this.phase === "warning";
+	}
+
+	/** @returns {boolean} True when this hazard can currently deal damage. */
+	get isActive() {
+		return this.phase === "active";
 	}
 
 	/**
@@ -74,7 +111,7 @@ export default class Hazard {
 	 * @returns {CollisionRectangle[]} Active damage zones.
 	 */
 	getDamageRects(_room) {
-		return this.isActive() ? [this.getHitbox()] : [];
+		return this.isActive ? [this.getHitbox()] : [];
 	}
 
 	/**
@@ -104,16 +141,17 @@ export default class Hazard {
 	}
 
 	/**
-	 * Advances per-entity damage cooldowns and hurts any overlapping entity.
+	 * Advances the optional timed cycle, ticks cooldowns, and hurts overlapping targets.
 	 *
 	 * @param {number} dt Elapsed seconds.
 	 * @param {RoomContext} room Active room.
 	 * @returns {void}
 	 */
 	update(dt, room) {
+		this.updatePhase(dt);
 		this.updateCooldowns(dt);
 
-		if (!this.isActive()) {
+		if (!this.isActive) {
 			return;
 		}
 
@@ -144,6 +182,34 @@ export default class Hazard {
 				entity.takeDamage(this.damage, sourceCenter);
 				this.cooldowns.set(entity, HAZARD_DAMAGE_COOLDOWN);
 			}
+		}
+	}
+
+	/**
+	 * Steps through idle -> warning -> active -> idle when this hazard has a cycle.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	updatePhase(dt) {
+		if (!this.cycle) {
+			return;
+		}
+
+		this.phaseTimer -= dt;
+		if (this.phaseTimer > 0) {
+			return;
+		}
+
+		if (this.isIdle) {
+			this.phase = "warning";
+			this.phaseTimer = this.cycle.warning;
+		} else if (this.isWarning) {
+			this.phase = "active";
+			this.phaseTimer = this.cycle.active;
+		} else {
+			this.phase = "idle";
+			this.phaseTimer = this.cycle.idle;
 		}
 	}
 

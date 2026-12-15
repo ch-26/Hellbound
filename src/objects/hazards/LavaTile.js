@@ -22,6 +22,7 @@ export default class LavaTile extends Hazard {
 	 * @param {number} [row=0] Grid row (offsets the starting animation frame so tiles flow seamlessly).
 	 */
 	constructor(services, x, y, col = 0, row = 0) {
+		// No cycle passed -> Hazard stays active at all times.
 		super(services, x, y, LAVA_TILE_DAMAGE);
 
 		const sheet = services.images.get(ImageName.Level2Tileset);
@@ -38,11 +39,6 @@ export default class LavaTile extends Hazard {
 		}
 
 		this.animation = new Animation(frames, LavaTile.ANIMATION_INTERVAL);
-	}
-
-	/** @returns {boolean} Lava is always active. */
-	isActive() {
-		return true;
 	}
 
 	/**
