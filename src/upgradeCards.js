@@ -21,7 +21,15 @@ export const STAT_CARDS = [
 
 /** Ability cards, offered on even levels (2, 4, 6, ...). */
 export const ABILITY_CARDS = [
-	{ name: "Saw", image: ImageName.SawCard },
-	{ name: "Demonic Arm", image: ImageName.DemonicArmCard },
-	{ name: "Place Holder", image: ImageName.PlaceHolderCard },
+	{ name: "Saw", image: ImageName.SawCard, type: UpgradeType.Saw },
+	{
+		name: "Demonic Arm",
+		image: ImageName.DemonicArmCard,
+		type: UpgradeType.DemonicArm,
+	},
+	{
+		name: "Fireball",
+		image: ImageName.FireballCard,
+		type: UpgradeType.Fireball,
+	},
 ];

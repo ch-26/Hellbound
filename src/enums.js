@@ -29,6 +29,8 @@ export const ImageName = {
 	DefenseUpCard: "defense-up-card",
 	HealthUpCard: "health-up-card",
 	SawCard: "saw-card",
+	Saw: "saw",
+	FireballCard: "fireball-card",
 	DemonicArmCard: "demonic-arm-card",
 	PlaceHolderCard: "place-holder-card",
 };
@@ -81,4 +83,7 @@ export const UpgradeType = /** @type {const} */ ({
 	Attack: "attack",
 	Defense: "defense",
 	Health: "health",
+	Saw: "saw",
+	Fireball: "fireball",
+	DemonicArm: "demonic-arm",
 });
