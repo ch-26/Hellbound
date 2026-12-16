@@ -59,6 +59,9 @@ export const FIRE_JET_WARNING_DURATION = 0.5;
 export const FIRE_JET_ACTIVE_DURATION = 1.2;
 export const FIRE_JET_MAX_TILES = 4;
 
+// Chance for each upgrade card to be a rare ability card instead of a stat card.
+export const ABILITY_CARD_CHANCE = 0.49;
+
 // Each stat upgrade adds this much of the base value (0.2 = +20%).
 export const UPGRADE_BONUS = 0.2;
 

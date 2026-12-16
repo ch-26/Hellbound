@@ -33,6 +33,7 @@ const SLASH_COOLDOWN = 0.45; // Seconds between swings.
 const SLASH_DAMAGE = 1;
 const BASE_SPEED = 100; // Pixels per second.
 const FIREBALL_COOLDOWN = SLASH_COOLDOWN * 2; // Seconds between fireballs.
+const FIREBALL_SPREAD = 0.2; // Radians between fireballs in one shot (~11°).
 const SLASH_SOUNDS = [SoundName.Slash1, SoundName.Slash2];
 
 /**
@@ -104,8 +105,8 @@ export default class Player extends Entity {
 		/** How many times Demonic Arm was picked: black sword, 33% bigger each time. */
 		this.demonicArms = 0;
 
-		/** True once the Fireball upgrade is picked. */
-		this.hasFireball = false;
+		/** How many times Fireball was picked: that many fireballs per shot. */
+		this.fireballs = 0;
 		this.fireballCooldown = 0;
 
 		// Same fireball frames the Shooter uses (row 0, columns 5-8 of its sheet).
@@ -227,7 +228,7 @@ export default class Player extends Entity {
 				this.demonicArms += 1;
 				break;
 			case UpgradeType.Fireball:
-				this.hasFireball = true;
+				this.fireballs += 1;
 				break;
 			case UpgradeType.Speed:
 				this.speedUps += 1;
@@ -287,7 +288,7 @@ export default class Player extends Entity {
 		this.fireballCooldown = Math.max(0, this.fireballCooldown - dt);
 
 		if (
-			this.hasFireball &&
+			this.fireballs > 0 &&
 			this.fireballCooldown === 0 &&
 			this.services.input.isKeyHeld(" ")
 		) {
@@ -303,28 +304,38 @@ export default class Player extends Entity {
 	}
 
 	/**
-	 * Shoots a fireball from the player's center in the direction he is facing.
+	 * Shoots one fireball per Fireball pick from the player's center, fanned
+	 * out around the direction he is facing.
 	 *
 	 * @returns {void}
 	 */
 	shootFireball() {
 		const center = this.getCenter();
-		const step = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[
-			this.facing
-		];
+		const facingAngle = {
+			right: 0,
+			down: Math.PI / 2,
+			left: Math.PI,
+			up: -Math.PI / 2,
+		}[this.facing];
 
-		this.room.spawnProjectile(
-			new Projectile({
-				x: center.x,
-				y: center.y,
-				vx: step[0] * FIREBALL_SPEED,
-				vy: step[1] * FIREBALL_SPEED,
-				damage: FIREBALL_DAMAGE,
-				owner: ProjectileOwner.Player,
-				size: 10,
-				sprites: this.fireballSprites,
-			}),
-		);
+		for (let i = 0; i < this.fireballs; i++) {
+			// Centered on the facing direction: 1 → 0, 2 → -0.5/+0.5, 3 → -1/0/+1 ...
+			const angle =
+				facingAngle + (i - (this.fireballs - 1) / 2) * FIREBALL_SPREAD;
+
+			this.room.spawnProjectile(
+				new Projectile({
+					x: center.x,
+					y: center.y,
+					vx: Math.cos(angle) * FIREBALL_SPEED,
+					vy: Math.sin(angle) * FIREBALL_SPEED,
+					damage: FIREBALL_DAMAGE,
+					owner: ProjectileOwner.Player,
+					size: 10,
+					sprites: this.fireballSprites,
+				}),
+			);
+		}
 		this.fireballCooldown = FIREBALL_COOLDOWN;
 	}
 
