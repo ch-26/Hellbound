@@ -24,6 +24,25 @@ const FIRE_JET_DIRECTIONS = {
 /** Tiles you can't walk through that stand on floor. */
 const OBSTACLES = new Set(["I", "H"]);
 
+/**
+ * The border tiles that open up for a door on each side. The room is an even
+ * number of tiles wide, so the middle of the top and bottom is two tiles.
+ *
+ * @type {Record<Facing, readonly GridCell[]>}
+ */
+const DOOR_TILES = {
+	up: [
+		{ col: 9, row: 0 },
+		{ col: 10, row: 0 },
+	],
+	down: [
+		{ col: 9, row: ROOM_ROWS - 1 },
+		{ col: 10, row: ROOM_ROWS - 1 },
+	],
+	left: [{ col: 0, row: 5 }],
+	right: [{ col: ROOM_COLUMNS - 1, row: 5 }],
+};
+
 /** Entities' feet sit about here inside a tile; obstacles are drawn so their base lines up with it. */
 const FOOT_LINE = 28;
 
@@ -64,9 +83,11 @@ export default class Room {
 	/**
 	 * @param {GameServices} services Shared game services.
 	 * @param {readonly string[]} [layout=DEMO_LAYOUT] Rows of tile characters.
+	 * @param {ReadonlySet<Facing>} [doors] Sides that lead to another room.
 	 */
-	constructor(services, layout = DEMO_LAYOUT) {
-		this.layout = layout;
+	constructor(services, layout = DEMO_LAYOUT, doors = new Set()) {
+		this.doors = doors;
+		this.layout = this.cutDoors(layout);
 
 		const sheet = services.images.get(ImageName.Level2Tileset);
 		/**
@@ -108,6 +129,59 @@ export default class Room {
 		};
 
 		this.buildHazards(services);
+	}
+
+	/**
+	 * Turns the wall tiles at each door into floor.
+	 *
+	 * @param {readonly string[]} layout Rows of tile characters, walled all around.
+	 * @returns {string[]} A copy of the layout with the door openings in it.
+	 */
+	cutDoors(layout) {
+		const tiles = layout.map((line) => [...line]);
+
+		for (const side of this.doors) {
+			for (const { col, row } of DOOR_TILES[side]) {
+				tiles[row][col] = ".";
+			}
+		}
+
+		return tiles.map((line) => line.join(""));
+	}
+
+	/**
+	 * @param {number} x Canvas x.
+	 * @param {number} y Canvas y.
+	 * @returns {Facing | undefined} The side whose doorway holds that point, if any.
+	 */
+	getDoorAt(x, y) {
+		const { col, row } = this.worldToGrid(x, y);
+
+		return [...this.doors].find((side) =>
+			DOOR_TILES[side].some((tile) => tile.col === col && tile.row === row),
+		);
+	}
+
+	/**
+	 * Puts someone just inside a door. They keep their place along the wall, so
+	 * going in the left half of a doorway comes out of the left half.
+	 *
+	 * @param {Entity} entity Who came in. Must be one tile in size.
+	 * @param {Facing} side Which door they came in by.
+	 * @returns {void}
+	 */
+	placeAtDoor(entity, side) {
+		const { position } = entity;
+
+		if (side === "left") {
+			position.x = this.offsetX + this.tileSize;
+		} else if (side === "right") {
+			position.x = this.offsetX + (this.columns - 2) * this.tileSize;
+		} else if (side === "up") {
+			position.y = this.offsetY + this.tileSize;
+		} else {
+			position.y = this.offsetY + (this.rows - 2) * this.tileSize;
+		}
 	}
 
 	/**
