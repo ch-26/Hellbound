@@ -60,7 +60,7 @@ export const FIRE_JET_ACTIVE_DURATION = 1.2;
 export const FIRE_JET_MAX_TILES = 4;
 
 // Chance for each upgrade card to be a rare ability card instead of a stat card.
-export const ABILITY_CARD_CHANCE = 0.49;
+export const ABILITY_CARD_CHANCE = 0.24;
 
 // Each stat upgrade adds this much of the base value (0.2 = +20%).
 export const UPGRADE_BONUS = 0.2;
@@ -80,7 +80,7 @@ export const FIREBALL_DAMAGE = 1;
 export const DEMONIC_ARM_BONUS = 0.33;
 
 // Boss (Satan) tuning.
-export const BOSS_HEALTH = 16; // He can only be hurt on his slammed-down arm.
+export const BOSS_HEALTH = 50; // He can only be hurt on his slammed-down arm.
 export const BOSS_ATTACK_DELAY = [1.6, 1.0]; // Seconds of idle between attacks, phase 1 / phase 2.
 export const BOSS_FIREBALL_COUNT = [3, 5]; // Fireballs per fire breath, phase 1 / phase 2.
 export const BOSS_FIREBALL_SPEED = [140, 175]; // Pixels per second, phase 1 / phase 2.
