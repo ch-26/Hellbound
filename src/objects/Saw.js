@@ -116,7 +116,7 @@ export default class Saw {
 					cooldown <= 0 &&
 					isAABBCollision(this.getHitbox(position), enemy.getHitbox())
 				) {
-					enemy.takeDamage(SAW_DAMAGE, position);
+					room.hitEnemy(enemy, SAW_DAMAGE, position);
 					cooldowns.set(enemy, SAW_HIT_COOLDOWN);
 				}
 			}

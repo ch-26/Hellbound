@@ -33,7 +33,7 @@ const SLASH_COOLDOWN = 0.45; // Seconds between swings.
 const SLASH_DAMAGE = 1;
 const BASE_SPEED = 100; // Pixels per second.
 const FIREBALL_COOLDOWN = SLASH_COOLDOWN * 2; // Seconds between fireballs.
-const FIREBALL_SPREAD = 0.2; // Radians between fireballs in one shot (~11°).
+const FIREBALL_SPREAD = 0.2; // Radians between fireballs in one shot (~11Â°).
 const SLASH_SOUNDS = [SoundName.Slash1, SoundName.Slash2];
 
 /**
@@ -237,23 +237,34 @@ export default class Player extends Entity {
 		}
 	}
 
+	/** @param {number} amount Health to restore. */
+	heal(amount) {
+		const before = this.health;
+		super.heal(amount);
+		if (this.health > before) {
+			this.services.sounds.play(SoundName.Healing);
+		}
+	}
+
 	/**
 	 * Loses a shield, or health once none are left, unless still invincible
 	 * from the last hit.
 	 *
 	 * @param {number} amount Health to lose.
 	 * @param {Vector} [sourcePosition] Where the hit came from.
+	 * @param {string} [hitSound] Played only when health drops.
 	 * @returns {void}
 	 */
-	takeDamage(amount, sourcePosition) {
-		if (this.invincibleTimer > 0) {
+	takeDamage(amount, sourcePosition, hitSound = SoundName.PlayerHurt) {
+		if (this.invincibleTimer > 0 || this.isDead || amount <= 0) {
 			return;
 		}
 
 		if (this.shield > 0) {
 			this.shield -= 1;
+			this.services.sounds.play(SoundName.ShieldBlock);
 		} else {
-			super.takeDamage(amount, sourcePosition);
+			super.takeDamage(amount, sourcePosition, hitSound);
 		}
 		this.invincibleTimer = INVINCIBLE_DURATION;
 	}
@@ -319,7 +330,7 @@ export default class Player extends Entity {
 		}[this.facing];
 
 		for (let i = 0; i < this.fireballs; i++) {
-			// Centered on the facing direction: 1 → 0, 2 → -0.5/+0.5, 3 → -1/0/+1 ...
+			// Centered on the facing direction: 1 â†’ 0, 2 â†’ -0.5/+0.5, 3 â†’ -1/0/+1 ...
 			const angle =
 				facingAngle + (i - (this.fireballs - 1) / 2) * FIREBALL_SPREAD;
 

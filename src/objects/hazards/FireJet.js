@@ -8,7 +8,7 @@ import {
 	FIRE_JET_WARNING_DURATION,
 	TILE_SIZE,
 } from "@src/config.js";
-import { Direction, ImageName } from "@src/enums.js";
+import { Direction, ImageName, SoundName } from "@src/enums.js";
 import Hazard from "@src/objects/hazards/Hazard.js";
 import { cutSprite, LAVA_CRACKS } from "@src/world/tilesets.js";
 
@@ -37,6 +37,8 @@ const DIRECTION_STEP = {
  * and enemies.
  */
 export default class FireJet extends Hazard {
+	hitSound = SoundName.BurnHurt;
+
 	static FLAME_ANIM_INTERVAL = 0.08;
 
 	/** @type {Facing} */

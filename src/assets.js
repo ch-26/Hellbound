@@ -17,6 +17,36 @@ export const fontDefinitions = [];
  */
 export const imageDefinitions = [
 	{
+		name: ImageName.MenuBackground,
+		path: "./assets/images/Extra Stuff Part 2/Hell Game Menu Background.png",
+		width: 640,
+		height: 640,
+	},
+	{
+		name: ImageName.MenuTitle,
+		path: "./assets/images/Extra Stuff Part 2/Hell Game Menu Title Card.png",
+		width: 640,
+		height: 128,
+	},
+	{
+		name: ImageName.MenuButtons,
+		path: "./assets/images/Extra Stuff Part 2/Hell Game Menu play and exit buttons.png",
+		width: 128,
+		height: 128,
+	},
+	{
+		name: ImageName.SoulBar,
+		path: "./assets/images/Extra Stuff Part 2/Hell Game Soul Bar.png",
+		width: 64,
+		height: 272,
+	},
+	{
+		name: ImageName.SoulDrop,
+		path: "./assets/images/SoulDrop.png",
+		width: 64,
+		height: 64,
+	},
+	{
 		name: ImageName.Player,
 		path: "./assets/images/player.png",
 		width: 320,
@@ -229,6 +259,36 @@ export const imageDefinitions = [
  */
 export const soundDefinitions = [
 	{
+		name: SoundName.Healing,
+		path: "./assets/sounds/healing.mp3",
+		volume: 0.5,
+		size: 2,
+	},
+	{
+		name: SoundName.ShieldBlock,
+		path: "./assets/sounds/shield-block.mp3",
+		volume: 0.5,
+		size: 2,
+	},
+	{
+		name: SoundName.FleshHit,
+		path: "./assets/sounds/flesh-hit.mp3",
+		volume: 0.5,
+		size: 3,
+	},
+	{
+		name: SoundName.PlayerHurt,
+		path: "./assets/sounds/player-hurt.mp3",
+		volume: 0.5,
+		size: 3,
+	},
+	{
+		name: SoundName.BurnHurt,
+		path: "./assets/sounds/burn-hurt.mp3",
+		volume: 0.5,
+		size: 3,
+	},
+	{
 		name: SoundName.Slash1,
 		path: "./assets/sounds/slash1.mp3",
 		volume: 0.5,
@@ -239,6 +299,11 @@ export const soundDefinitions = [
 		path: "./assets/sounds/slash2.mp3",
 		volume: 0.5,
 		size: 2,
+	},
+	{
+		name: SoundName.BossMusic,
+		path: "./assets/sounds/bossfight.wav",
+		volume: 0.4,
 	},
 	{
 		name: SoundName.Level2Music,

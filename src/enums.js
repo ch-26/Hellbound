@@ -12,6 +12,11 @@ export const StateName = {
 export const FontName = {};
 
 export const ImageName = {
+	MenuBackground: "MenuBackground",
+	MenuTitle: "MenuTitle",
+	MenuButtons: "MenuButtons",
+	SoulBar: "SoulBar",
+	SoulDrop: "soul-drop",
 	Player: "player",
 	Heart: "heart",
 	Shield: "shield",
@@ -49,10 +54,16 @@ export const ImageName = {
 };
 
 export const SoundName = {
+	Healing: "healing",
+	ShieldBlock: "shield-block",
+	FleshHit: "flesh-hit",
+	PlayerHurt: "player-hurt",
+	BurnHurt: "burn-hurt",
 	Slash1: "slash1",
 	Slash2: "slash2",
 	Level1Music: "level-1-music",
 	Level2Music: "level-2-music",
+	BossMusic: "bossfight",
 };
 
 export const Direction = /** @type {const} */ ({

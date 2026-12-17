@@ -16,7 +16,6 @@ import Shooter from "@src/entities/enemies/Shooter.js";
 import Player from "@src/entities/Player.js";
 import { ImageName, SoundName, StateName } from "@src/enums.js";
 import Heart from "@src/objects/Heart.js";
-import Soul from "@src/objects/Soul.js";
 import { drawDebugBox } from "@src/services/DebugDraw.js";
 import { spawnRandomEnemies } from "@src/world/EnemySpawner.js";
 import {
@@ -36,13 +35,6 @@ const HEART_SCALE = 0.5;
 // The shield image is 39x42.
 const SHIELD_SCALE = 0.5;
 const HEART_SPACING = 28; // Pixels from one heart or shield to the next.
-
-// EXP bar in the top right corner.
-const EXP_BAR_WIDTH = 160;
-const EXP_BAR_HEIGHT = 8;
-const EXP_BAR_LEFT = CANVAS_WIDTH - EXP_BAR_WIDTH - 10;
-const EXP_BAR_TOP = 13;
-const EXP_COLOR = "#9ad7ff"; // Same blue as the souls.
 
 /**
  * Souls needed to go from one level to the next. It goes up by 1 every
@@ -67,8 +59,8 @@ const FLOOR_MUSIC = [
 	{ sound: SoundName.Level2Music },
 ];
 
-const FADE_SECONDS = 0.32;
-const BLACK_SECONDS = 0.08;
+const FLOOR_FADE = { close: 0.32, hold: 0.08, open: 0.32 };
+const BOSS_FADE = { close: 0.65, hold: 0.45, open: 0.85 };
 const BLOCK = 16;
 
 /** How often a cleared room drops a heart when the player is hurt. */
@@ -100,6 +92,7 @@ export default class PlayState extends State {
 	/** Seconds into the pixel transition, or null during play. */
 	/** @type {number | null} */
 	transition = null;
+	fadeTiming = FLOOR_FADE;
 
 	/** Every room on this floor and how they connect. */
 	floor = generateFloor();
@@ -124,6 +117,19 @@ export default class PlayState extends State {
 
 	/** @type {Boss | undefined} Satan, while the player is in his arena. */
 	boss;
+
+	// The sheet runs full to empty. Two frames are offset by one source pixel.
+	soulBar = Array.from(
+		{ length: 17 },
+		(_, row) =>
+			new Sprite(
+				this.game.images.get(ImageName.SoulBar),
+				row === 16 ? 5 : 4,
+				row * 16 + (row === 13 ? 4 : 5),
+				55,
+				9,
+			),
+	);
 
 	/** One heart, drawn once for every point of health the player has left. */
 	heart = new Sprite(this.game.images.get(ImageName.Heart), 0, 0, 43, 37);
@@ -160,7 +166,7 @@ export default class PlayState extends State {
 	startFloor() {
 		// Floor 3 (after the last generated floor) is only Satan's arena.
 		if (this.floorIndex >= FLOOR_TILESETS.length) {
-			this.game.music.play(FLOOR_MUSIC[FLOOR_MUSIC.length - 1]);
+			this.game.music.play({ sound: SoundName.BossMusic });
 			this.rooms.clear();
 			this.enterArena();
 			return;
@@ -194,6 +200,10 @@ export default class PlayState extends State {
 			this.game.music.stop();
 			this.game.stateMachine.change(StateName.Victory);
 		} else {
+			// Leave a beat of silence before the boss track starts in darkness.
+			const toBoss = this.floorIndex === FLOOR_TILESETS.length - 1;
+			this.fadeTiming = toBoss ? BOSS_FADE : FLOOR_FADE;
+			if (toBoss) this.game.music.stop();
 			this.transition = 0;
 		}
 	}
@@ -212,6 +222,7 @@ export default class PlayState extends State {
 
 		// Shots still flying would be waiting in mid-air when he comes back.
 		this.room.projectiles = [];
+		this.room.combatEffects.particles.length = 0;
 
 		this.cell = cell;
 		this.moveIn(room);
@@ -333,7 +344,7 @@ export default class PlayState extends State {
 		if (isHurt && Math.random() < HEART_CHANCE) {
 			room.hearts.push(new Heart(this.game, x, y));
 		} else {
-			room.souls.push(new Soul(x, y));
+			room.spawnSoul(x, y);
 		}
 	}
 
@@ -378,14 +389,14 @@ export default class PlayState extends State {
 	update(dt) {
 		// Freeze gameplay and swap floors once, under a fully black screen.
 		if (this.transition !== null) {
+			const { close, hold, open } = this.fadeTiming;
 			const previous = this.transition;
 			this.transition += Math.min(dt, 0.05);
-			if (previous < FADE_SECONDS && this.transition >= FADE_SECONDS) {
+			if (previous < close && this.transition >= close) {
 				this.floorIndex++;
 				this.startFloor();
 			}
-			if (this.transition >= 2 * FADE_SECONDS + BLACK_SECONDS)
-				this.transition = null;
+			if (this.transition >= close + hold + open) this.transition = null;
 			return;
 		}
 
@@ -447,16 +458,28 @@ export default class PlayState extends State {
 	 * @param {number} elapsed Seconds since entering the exit.
 	 */
 	renderTransition(context, elapsed) {
-		const coverage =
-			Math.min(elapsed, 2 * FADE_SECONDS + BLACK_SECONDS - elapsed) /
-			FADE_SECONDS;
+		const { close, hold, open } = this.fadeTiming;
+		const coverage = Math.min(
+			elapsed / close,
+			(close + hold + open - elapsed) / open,
+			1,
+		);
 		context.save();
 		context.fillStyle = "black";
 		for (let y = 0; y < CANVAS_HEIGHT; y += BLOCK) {
 			for (let x = 0; x < CANVAS_WIDTH; x += BLOCK) {
 				const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-				if (seed - Math.floor(seed) < coverage)
+				const noise = seed - Math.floor(seed);
+				if (this.fadeTiming === BOSS_FADE) {
+					// Close from the edges, then reveal the boss first.
+					const dx = (x + BLOCK / 2) / CANVAS_WIDTH - 0.5;
+					const dy = (y + BLOCK / 2) / CANVAS_HEIGHT - 0.5;
+					const distance = Math.hypot(dx, dy) * Math.SQRT2;
+					const edge = coverage - (1 - distance) * 0.84 - noise * 0.16;
+					if (edge <= 0) continue;
+					context.fillStyle = edge < 0.07 && coverage < 1 ? "#a51b21" : "black";
 					context.fillRect(x, y, BLOCK, BLOCK);
+				} else if (noise < coverage) context.fillRect(x, y, BLOCK, BLOCK);
 			}
 		}
 		context.restore();
@@ -489,38 +512,20 @@ export default class PlayState extends State {
 	 */
 	renderExpBar(context) {
 		const needed = expNeededFor(this.level + this.pendingLevelUps + 1);
-		const filled = EXP_BAR_WIDTH * Math.min(1, this.exp / needed);
+		const steps = this.soulBar.length - 1;
+		const filled = Math.floor(steps * Math.min(1, this.exp / needed));
+		const bar = this.soulBar[steps - filled];
+		const left = CANVAS_WIDTH - 48 - bar.width * 2;
 
 		context.save();
-		context.fillStyle = "#1b1b2a";
-		context.fillRect(EXP_BAR_LEFT, EXP_BAR_TOP, EXP_BAR_WIDTH, EXP_BAR_HEIGHT);
-		context.fillStyle = EXP_COLOR;
-		context.fillRect(EXP_BAR_LEFT, EXP_BAR_TOP, filled, EXP_BAR_HEIGHT);
-		context.strokeStyle = "#ffffff";
-		context.strokeRect(
-			EXP_BAR_LEFT - 0.5,
-			EXP_BAR_TOP - 0.5,
-			EXP_BAR_WIDTH + 1,
-			EXP_BAR_HEIGHT + 1,
-		);
-
-		context.font = "12px sans-serif";
+		bar.render(context, left, 7, 2);
+		context.font = "bold 12px monospace";
 		context.textBaseline = "middle";
-		context.fillStyle = "#ffffff";
+		context.fillStyle = "#fff0ce";
 		context.textAlign = "right";
-		context.fillText(
-			`Lv ${this.level}`,
-			EXP_BAR_LEFT - 6,
-			EXP_BAR_TOP + EXP_BAR_HEIGHT / 2,
-		);
-		context.textAlign = "center";
-		context.fillStyle = "#c8c8d8";
-		context.font = "9px sans-serif";
-		context.fillText(
-			`${this.exp} / ${needed}`,
-			EXP_BAR_LEFT + EXP_BAR_WIDTH / 2,
-			EXP_BAR_TOP + EXP_BAR_HEIGHT + 8,
-		);
+		context.fillText(`Lv ${this.level}`, left - 6, 16);
+		context.fillStyle = "#98d0dc";
+		context.fillText(`${this.exp}/${needed}`, CANVAS_WIDTH - 6, 16);
 		context.restore();
 	}
 

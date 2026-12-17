@@ -110,14 +110,15 @@ export default class Enemy extends Entity {
 	 *
 	 * @param {number} amount Damage amount.
 	 * @param {Vector} [sourcePosition] World position the hit came from.
+	 * @param {string} [hitSound] Played only when health drops.
 	 * @returns {void}
 	 */
-	takeDamage(amount, sourcePosition) {
+	takeDamage(amount, sourcePosition, hitSound) {
 		if (this.isDead || this.isDying) {
 			return;
 		}
 
-		super.takeDamage(amount, sourcePosition);
+		super.takeDamage(amount, sourcePosition, hitSound);
 
 		if (this.isDead) {
 			this.onDeath();

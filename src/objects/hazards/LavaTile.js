@@ -1,5 +1,6 @@
 import Animation from "@lib/Animation.js";
 import { LAVA_TILE_DAMAGE, TILE_SIZE } from "@src/config.js";
+import { SoundName } from "@src/enums.js";
 import Hazard from "@src/objects/hazards/Hazard.js";
 import { cutSprite, LAVA_CRACKS } from "@src/world/tilesets.js";
 
@@ -8,6 +9,8 @@ import { cutSprite, LAVA_CRACKS } from "@src/world/tilesets.js";
  * damages anything (player or enemy) standing on it.
  */
 export default class LavaTile extends Hazard {
+	hitSound = SoundName.BurnHurt;
+
 	static ANIMATION_INTERVAL = 0.4;
 
 	/** @type {Animation<Sprite>} */
