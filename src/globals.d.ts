@@ -119,5 +119,7 @@ declare global {
 		image: string;
 		/** What the card does (see UpgradeType). Cards without one do nothing yet. */
 		type?: string;
+		/** Shown under the card while the mouse is over it. */
+		description: string;
 	};
 }

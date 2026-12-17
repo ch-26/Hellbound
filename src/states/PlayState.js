@@ -29,6 +29,24 @@ const HEART_SCALE = 0.5;
 // The shield image is 39x42.
 const SHIELD_SCALE = 0.5;
 const HEART_SPACING = 28; // Pixels from one heart or shield to the next.
+
+// EXP bar in the top right corner.
+const EXP_BAR_WIDTH = 160;
+const EXP_BAR_HEIGHT = 8;
+const EXP_BAR_LEFT = CANVAS_WIDTH - EXP_BAR_WIDTH - 10;
+const EXP_BAR_TOP = 13;
+const EXP_COLOR = "#9ad7ff"; // Same blue as the souls.
+
+/**
+ * Souls needed to go from one level to the next. It goes up by 1 every
+ * 2 levels: levels 1-2 need 1 soul, 3-4 need 2, 5-6 need 3, and so on.
+ *
+ * @param {number} nextLevel The level being worked towards (1 = first level up).
+ * @returns {number} Souls needed.
+ */
+function expNeededFor(nextLevel) {
+	return Math.ceil(nextLevel / 2);
+}
 /**
  * Which layout letter spawns which enemy, for rooms with hand-placed ones.
  *
@@ -88,8 +106,11 @@ export default class PlayState extends State {
 	/** Goes up by 1 for every soul picked up. Starts at 0. */
 	level = 0;
 
-	/** Souls picked up that haven't opened the upgrade screen yet. */
+	/** Level ups earned that haven't opened the upgrade screen yet. */
 	pendingLevelUps = 0;
+
+	/** Souls collected towards the next level. */
+	exp = 0;
 
 	/** One heart, drawn once for every point of health the player has left. */
 	heart = new Sprite(this.game.images.get(ImageName.Heart), 0, 0, 43, 37);
@@ -113,6 +134,7 @@ export default class PlayState extends State {
 		this.floorIndex = 0;
 		this.transition = null;
 		this.pendingLevelUps = 0;
+		this.exp = 0;
 		this.player = new Player(this.game, this.room, 0, 0);
 		this.startFloor();
 	}
@@ -332,6 +354,7 @@ export default class PlayState extends State {
 		this.room.render(context);
 		this.player.render(context);
 		this.renderHearts(context);
+		this.renderExpBar(context);
 
 		if (this.game.debug.isVisible) {
 			this.renderDebug(context);
@@ -358,6 +381,68 @@ export default class PlayState extends State {
 					context.fillRect(x, y, BLOCK, BLOCK);
 			}
 		}
+		context.restore();
+	}
+
+	/**
+	 * Adds souls to the EXP bar. Every time it fills, the extra souls carry
+	 * over and a level up is queued.
+	 *
+	 * @param {number} amount Souls collected.
+	 * @returns {void}
+	 */
+	addExp(amount) {
+		this.exp += amount;
+
+		// The level the bar is filling towards, counting level ups still queued.
+		let nextLevel = this.level + this.pendingLevelUps + 1;
+		while (this.exp >= expNeededFor(nextLevel)) {
+			this.exp -= expNeededFor(nextLevel);
+			this.pendingLevelUps += 1;
+			nextLevel += 1;
+		}
+	}
+
+	/**
+	 * Draws the level and the EXP bar in the top right corner.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderExpBar(context) {
+		const needed = expNeededFor(this.level + this.pendingLevelUps + 1);
+		const filled = EXP_BAR_WIDTH * Math.min(1, this.exp / needed);
+
+		context.save();
+		context.fillStyle = "#1b1b2a";
+		context.fillRect(EXP_BAR_LEFT, EXP_BAR_TOP, EXP_BAR_WIDTH, EXP_BAR_HEIGHT);
+		context.fillStyle = EXP_COLOR;
+		context.fillRect(EXP_BAR_LEFT, EXP_BAR_TOP, filled, EXP_BAR_HEIGHT);
+		context.strokeStyle = "#ffffff";
+		context.strokeRect(
+			EXP_BAR_LEFT - 0.5,
+			EXP_BAR_TOP - 0.5,
+			EXP_BAR_WIDTH + 1,
+			EXP_BAR_HEIGHT + 1,
+		);
+
+		context.font = "12px sans-serif";
+		context.textBaseline = "middle";
+		context.fillStyle = "#ffffff";
+		context.textAlign = "right";
+		context.fillText(
+			`Lv ${this.level}`,
+			EXP_BAR_LEFT - 6,
+			EXP_BAR_TOP + EXP_BAR_HEIGHT / 2,
+		);
+		context.textAlign = "center";
+		context.fillStyle = "#c8c8d8";
+		context.font = "9px sans-serif";
+		context.fillText(
+			`${this.exp} / ${needed}`,
+			EXP_BAR_LEFT + EXP_BAR_WIDTH / 2,
+			EXP_BAR_TOP + EXP_BAR_HEIGHT + 8,
+		);
 		context.restore();
 	}
 

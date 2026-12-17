@@ -119,6 +119,18 @@ export const imageDefinitions = [
 		height: 128,
 	},
 	{
+		name: ImageName.Saw,
+		path: "./assets/images/saw.png",
+		width: 27,
+		height: 27,
+	},
+	{
+		name: ImageName.FireballCard,
+		path: "./assets/images/fireball-card.png",
+		width: 86,
+		height: 128,
+	},
+	{
 		name: ImageName.DemonicArmCard,
 		path: "./assets/images/demonic-arm-card.png",
 		width: 86,

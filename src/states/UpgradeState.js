@@ -2,7 +2,11 @@ import Input from "@lib/Input.js";
 import { pickRandomElement } from "@lib/Random.js";
 import Sprite from "@lib/Sprite.js";
 import State from "@lib/State.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config.js";
+import {
+	ABILITY_CARD_CHANCE,
+	CANVAS_HEIGHT,
+	CANVAS_WIDTH,
+} from "@src/config.js";
 import { StateName } from "@src/enums.js";
 import { ABILITY_CARDS, STAT_CARDS } from "@src/upgradeCards.js";
 
@@ -27,6 +31,10 @@ const CARDS_LEFT =
 	(CANVAS_WIDTH - (CARDS_SHOWN * CARD_WIDTH + (CARDS_SHOWN - 1) * CARD_GAP)) /
 	2;
 const CARDS_TOP = (CANVAS_HEIGHT - CARD_HEIGHT) / 2;
+const DESCRIPTION_HEIGHT = 54;
+const DESCRIPTION_SLIDE_TIME = 0.15; // Seconds for the box to slide out.
+const DESCRIPTION_FONT = "12px sans-serif";
+const DESCRIPTION_LINE_HEIGHT = 15;
 
 /**
  * @param {number} index Which card, counting from the left.
@@ -37,8 +45,9 @@ function getCardLeft(index) {
 }
 
 /**
- * Freezes the game and shows 3 cards to pick from: stat cards on odd levels,
- * ability cards on even levels.
+ * Freezes the game and shows 3 cards to pick from. Each card is a rare
+ * ability card (ABILITY_CARD_CHANCE) or a common stat card, never the same
+ * card twice.
  *
  * @extends {State<UpgradeProps>}
  */
@@ -52,6 +61,9 @@ export default class UpgradeState extends State {
 	/** Which card the mouse is over, or -1 if none. */
 	hovered = -1;
 
+	/** Seconds the mouse has been over the current card, for the slide. */
+	hoverTime = 0;
+
 	/**
 	 * @param {UpgradeProps} props Transition data.
 	 * @returns {void}
@@ -59,11 +71,19 @@ export default class UpgradeState extends State {
 	enter(props) {
 		super.enter(props);
 
-		const pool = [...(props.level % 2 === 1 ? STAT_CARDS : ABILITY_CARDS)];
+		// Copies, so picked cards can be removed and the same card isn't shown twice.
+		/** @type {UpgradeCard[]} */
+		const statPool = [...STAT_CARDS];
+		/** @type {UpgradeCard[]} */
+		const abilityPool = [...ABILITY_CARDS];
 		this.cards = [];
 
-		// Pick three different cards at random.
-		while (this.cards.length < CARDS_SHOWN && pool.length > 0) {
+		// Each slot rolls on its own: ABILITY_CARD_CHANCE to be a rare ability
+		// card, otherwise a stat card.
+		while (this.cards.length < CARDS_SHOWN) {
+			const rollsAbility = Math.random() < ABILITY_CARD_CHANCE;
+			const pool =
+				rollsAbility && abilityPool.length > 0 ? abilityPool : statPool;
 			const card = pickRandomElement(pool);
 			pool.splice(pool.indexOf(card), 1);
 			this.cards.push(card);
@@ -86,13 +106,14 @@ export default class UpgradeState extends State {
 	}
 
 	/**
-	 * @param {number} _dt Elapsed seconds.
+	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
 	 */
-	update(_dt) {
+	update(dt) {
 		const { input, stateMachine } = this.game;
 		const mouse = input.getMousePosition();
 
+		const previous = this.hovered;
 		this.hovered = this.cards.findIndex((_card, index) => {
 			const left = getCardLeft(index);
 			return (
@@ -102,6 +123,9 @@ export default class UpgradeState extends State {
 				mouse.y <= CARDS_TOP + CARD_HEIGHT
 			);
 		});
+
+		// Moving onto a different card starts its slide over.
+		this.hoverTime = this.hovered === previous ? this.hoverTime + dt : 0;
 
 		// Clicking a card applies it and goes back to the game.
 		if (this.hovered !== -1 && input.isMouseButtonPressed(Input.MOUSE.LEFT)) {
@@ -124,6 +148,9 @@ export default class UpgradeState extends State {
 		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 		context.restore();
 
+		// Drawn before the cards, so it looks like it slides out from under one.
+		this.renderDescription(context);
+
 		this.sprites.forEach((sprite, index) => {
 			// The card under the mouse grows a little, around its middle.
 			const scale =
@@ -133,4 +160,83 @@ export default class UpgradeState extends State {
 			sprite.render(context, x, y, scale);
 		});
 	}
+
+	/**
+	 * Draws the hovered card's description in a box that slides down from
+	 * behind the card.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderDescription(context) {
+		if (this.hovered === -1) {
+			return;
+		}
+
+		context.save();
+		context.font = DESCRIPTION_FONT;
+		const lines = wrapText(
+			context,
+			this.cards[this.hovered].description,
+			CARD_WIDTH - 12,
+		);
+		// Tall enough for every line, so long descriptions still fit.
+		const height = Math.max(
+			DESCRIPTION_HEIGHT,
+			lines.length * DESCRIPTION_LINE_HEIGHT + 12,
+		);
+
+		const progress = Math.min(1, this.hoverTime / DESCRIPTION_SLIDE_TIME);
+		const left = getCardLeft(this.hovered);
+		const cardBottom = CARDS_TOP + CARD_HEIGHT;
+		// Starts hidden behind the card, ends a few pixels below the grown card.
+		const hiddenTop = cardBottom - height;
+		const shownTop = cardBottom + 12;
+		const top = hiddenTop + (shownTop - hiddenTop) * progress;
+
+		context.fillStyle = "#1b0f19";
+		context.fillRect(left, top, CARD_WIDTH, height);
+		context.strokeStyle = "#8a7a4a";
+		context.strokeRect(left + 0.5, top + 0.5, CARD_WIDTH - 1, height - 1);
+
+		context.fillStyle = "#f0e6d0";
+		context.textAlign = "center";
+		context.textBaseline = "top";
+		lines.forEach((line, index) => {
+			context.fillText(
+				line,
+				left + CARD_WIDTH / 2,
+				top + 6 + index * DESCRIPTION_LINE_HEIGHT,
+			);
+		});
+		context.restore();
+	}
+}
+
+/**
+ * Splits text into lines that each fit in maxWidth with the current font.
+ *
+ * @param {CanvasRenderingContext2D} context Context whose font is used to measure.
+ * @param {string} text Text to split.
+ * @param {number} maxWidth Widest a line can be, in pixels.
+ * @returns {string[]} The lines.
+ */
+function wrapText(context, text, maxWidth) {
+	/** @type {string[]} */
+	const lines = [];
+	let line = "";
+
+	for (const word of text.split(" ")) {
+		const next = line ? `${line} ${word}` : word;
+		if (line && context.measureText(next).width > maxWidth) {
+			lines.push(line);
+			line = word;
+		} else {
+			line = next;
+		}
+	}
+	if (line) {
+		lines.push(line);
+	}
+	return lines;
 }

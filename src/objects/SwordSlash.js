@@ -5,6 +5,39 @@ import { ImageName } from "@src/enums.js";
 
 /** @import Player from "@src/entities/Player.js" */
 
+/**
+ * A black copy of the player sheet for the Demonic Arm sword, made the first
+ * time it is needed.
+ *
+ * @type {HTMLCanvasElement | undefined}
+ */
+let darkSheet;
+
+/**
+ * Returns the black copy of the sheet a sprite comes from, making it once.
+ * Painting black with "source-atop" only covers pixels that are already drawn,
+ * so the shapes stay the same and only the colour changes.
+ *
+ * @param {Sprite} sprite Any sprite from the player sheet.
+ * @returns {HTMLCanvasElement} The black sheet.
+ */
+function getDarkSheet(sprite) {
+	if (!darkSheet) {
+		const image = sprite.graphic.image;
+		darkSheet = document.createElement("canvas");
+		darkSheet.width = image.width;
+		darkSheet.height = image.height;
+		const context = /** @type {CanvasRenderingContext2D} */ (
+			darkSheet.getContext("2d")
+		);
+		context.drawImage(image, 0, 0);
+		context.globalCompositeOperation = "source-atop";
+		context.fillStyle = "#0a0408";
+		context.fillRect(0, 0, image.width, image.height);
+	}
+	return darkSheet;
+}
+
 const FRAME_SIZE = 32;
 const FRAME_DURATION = 0.035; //the slash lasts 0.21 s.
 const SLASH_SCALE = 1.2; // How much bigger to draw the crescent.
@@ -65,11 +98,15 @@ export default class SwordSlash {
 	 * @param {Player} player Who is swinging.
 	 * @param {Facing} direction Which arrow key was pressed.
 	 * @param {number} damage Damage dealt to each enemy hit.
+	 * @param {number} [size=1] How big the sword and slash are (1 = normal).
+	 * @param {boolean} [dark=false] Draw them black (Demonic Arm).
 	 */
-	constructor(services, player, direction, damage) {
+	constructor(services, player, direction, damage, size = 1, dark = false) {
 		this.player = player;
 		this.direction = direction;
 		this.damage = damage;
+		this.size = size;
+		this.dark = dark;
 
 		const { slash, sword } = Sprite.loadByConfig(
 			services.images.get(ImageName.Player),
@@ -87,8 +124,8 @@ export default class SwordSlash {
 	getCenter() {
 		const step = STEP[this.direction];
 		return {
-			x: this.player.position.x + FRAME_SIZE / 2 + step.x * REACH,
-			y: this.player.position.y + FRAME_SIZE / 2 + step.y * REACH,
+			x: this.player.position.x + FRAME_SIZE / 2 + step.x * REACH * this.size,
+			y: this.player.position.y + FRAME_SIZE / 2 + step.y * REACH * this.size,
 		};
 	}
 
@@ -100,8 +137,10 @@ export default class SwordSlash {
 	getHitbox() {
 		const center = this.getCenter();
 		const sideways = this.direction === "left" || this.direction === "right";
-		const width = sideways ? ARC_DEPTH : ARC_LENGTH;
-		const height = sideways ? ARC_LENGTH : ARC_DEPTH;
+		const length = ARC_LENGTH * this.size;
+		const depth = ARC_DEPTH * this.size;
+		const width = sideways ? depth : length;
+		const height = sideways ? length : depth;
 
 		return {
 			x: center.x - width / 2,
@@ -152,10 +191,44 @@ export default class SwordSlash {
 		context.save();
 		context.translate(Math.floor(center.x), Math.floor(center.y));
 		context.rotate(ROTATION[this.direction]);
-		this.animation
-			.getCurrentFrame()
-			.render(context, -FRAME_SIZE / 2, -FRAME_SIZE / 2, SLASH_SCALE);
+		context.scale(this.size, this.size);
+		this.drawSprite(
+			context,
+			this.animation.getCurrentFrame(),
+			-FRAME_SIZE / 2,
+			-FRAME_SIZE / 2,
+			SLASH_SCALE,
+		);
 		context.restore();
+	}
+
+	/**
+	 * Draws a sprite normally, or from the black sheet when the sword is dark.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {Sprite} sprite Sprite to draw.
+	 * @param {number} x Left edge.
+	 * @param {number} y Top edge.
+	 * @param {number} [scale=1] Draw scale.
+	 * @returns {void}
+	 */
+	drawSprite(context, sprite, x, y, scale = 1) {
+		if (!this.dark) {
+			sprite.render(context, x, y, scale);
+			return;
+		}
+
+		context.drawImage(
+			getDarkSheet(sprite),
+			sprite.x,
+			sprite.y,
+			sprite.width,
+			sprite.height,
+			x,
+			y,
+			sprite.width * scale,
+			sprite.height * scale,
+		);
 	}
 
 	/**
@@ -176,7 +249,8 @@ export default class SwordSlash {
 			Math.floor(this.player.position.y + HAND.y),
 		);
 		context.rotate(angle);
-		this.sword.render(context, -GRIP.x, -GRIP.y);
+		context.scale(this.size, this.size);
+		this.drawSprite(context, this.sword, -GRIP.x, -GRIP.y);
 		context.restore();
 	}
 }
