@@ -15,7 +15,6 @@ const RED_ROCKS = {
 		I: { frame: { x: 64, y: 128, width: 32, height: 48 }, footY: 44 },
 		H: { frame: { x: 96, y: 128, width: 32, height: 48 }, footY: 44 },
 	},
-	spikePlate: { x: 92, y: 208, width: 28, height: 28 },
 	jetBase: { x: 128, y: 160, width: 32, height: 16 },
 	// Three rows of spikes, brightened since they're dark grey on the sheet.
 	doorTrap: {
@@ -40,7 +39,6 @@ export const LAVA_CRACKS = {
 		I: { frame: { x: 128, y: 0, width: 32, height: 48 }, footY: 44 },
 		H: { frame: { x: 160, y: 0, width: 32, height: 48 }, footY: 44 },
 	},
-	spikePlate: { x: 28, y: 160, width: 28, height: 28 },
 	jetBase: { x: 192, y: 32, width: 32, height: 16 },
 	// Two small lava pools, side by side but uneven.
 	doorTrap: {

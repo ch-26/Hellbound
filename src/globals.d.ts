@@ -37,7 +37,6 @@ declare global {
 			{ readonly frame: SpriteFrameDefinition; readonly footY: number }
 		>;
 		/** Stone slab under a spike trap. */
-		readonly spikePlate: SpriteFrameDefinition;
 		/** Stone block a fire jet shoots from. */
 		readonly jetBase: SpriteFrameDefinition;
 		/** What blocks a locked door, and where to draw it inside each door tile. */
@@ -80,7 +79,11 @@ declare global {
 		readonly isRemoved: boolean;
 		getHitbox(): CollisionRectangle;
 		getCenter(): Vector;
-		takeDamage(amount: number, sourcePosition?: Vector): void;
+		takeDamage(
+			amount: number,
+			sourcePosition?: Vector,
+			hitSound?: string,
+		): void;
 		update(dt: number, room: RoomContext): void;
 		render(context: CanvasRenderingContext2D): void;
 	};
@@ -99,6 +102,12 @@ declare global {
 		gridToWorldCenter(col: number, row: number): Vector;
 		spawnProjectile(projectile: ProjectileLike): void;
 		getPlayer(): DamageableEntity;
+		hitEnemy(
+			target: DamageableEntity,
+			damage: number,
+			source: Vector,
+			hitSound?: string,
+		): void;
 		getEntities(): readonly DamageableEntity[];
 	};
 

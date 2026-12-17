@@ -1,8 +1,10 @@
+import Particle from "@lib/Particle.js";
+import ParticleSystem from "@lib/ParticleSystem.js";
 import Sprite from "@lib/Sprite.js";
 import Vector from "@lib/Vector.js";
 import { HUD_HEIGHT, ROOM_COLUMNS, ROOM_ROWS, TILE_SIZE } from "@src/config.js";
 import Enemy from "@src/entities/enemies/Enemy.js";
-import { Direction, RoomState } from "@src/enums.js";
+import { Direction, ImageName, RoomState, SoundName } from "@src/enums.js";
 import Door from "@src/objects/Door.js";
 import FireJet from "@src/objects/hazards/FireJet.js";
 import LavaTile from "@src/objects/hazards/LavaTile.js";
@@ -29,6 +31,30 @@ const OBSTACLES = new Set(["I", "H", "B"]);
 
 /** Entities' feet sit about here inside a tile; obstacles are drawn so their base lines up with it. */
 const FOOT_LINE = 28;
+const MAX_STAINS = 128;
+const ASH = { r: 12, g: 6, b: 15 };
+const BLOOD = [
+	{ r: 255, g: 38, b: 36 },
+	{ r: 196, g: 6, b: 24 },
+	{ r: 132, g: 0, b: 20 },
+];
+
+/**
+ * Stack pixel rows into a flattened oval beneath the sprite's feet.
+ * @param {CanvasRenderingContext2D} context Room canvas.
+ * @param {CollisionRectangle} box Body hitbox.
+ */
+function drawShadow(context, box) {
+	const x = Math.round(box.x + box.width / 2);
+	const y = Math.round(box.y + box.height);
+	const radius = Math.round(box.width / 2) + 2;
+	context.fillStyle = "rgba(12, 4, 18, 0.45)";
+	context.fillRect(x - radius + 3, y - 3, radius * 2 - 6, 6);
+	context.fillRect(x - radius, y - 2, 3, 4);
+	context.fillRect(x + radius - 3, y - 2, 3, 4);
+	context.fillStyle = "rgba(12, 4, 18, 0.32)";
+	context.fillRect(x - radius + 4, y - 1, radius * 2 - 8, 2);
+}
 
 /**
  * @typedef {object} RoomOptions
@@ -58,8 +84,21 @@ export default class Room {
 	/** @type {Entity[]} */
 	entities = [];
 
+	combatEffects = new ParticleSystem();
+
+	/** @type {{x:number, y:number, size:number, delay:number}[]} */
+	stains = [];
+
 	/** @type {ProjectileLike[]} */
 	projectiles = [];
+
+	/**
+	 * @param {number} x Pickup center.
+	 * @param {number} y Pickup center.
+	 */
+	spawnSoul(x, y) {
+		this.souls.push(new Soul(x, y, this.soulFrames));
+	}
 
 	/** @type {Soul[]} Souls on the floor, waiting to be picked up. */
 	souls = [];
@@ -109,6 +148,10 @@ export default class Room {
 		} = {},
 	) {
 		this.tileset = tileset;
+		const sheet = services.images.get(ImageName.SoulDrop);
+		this.soulFrames = [0, 1, 2, 3].map(
+			(i) => new Sprite(sheet, (i % 2) * 32, Math.floor(i / 2) * 32, 32, 32),
+		);
 
 		/** @type {Sprite | undefined} */
 		this.arena = arenaImage
@@ -297,7 +340,7 @@ export default class Room {
 					);
 				} else if (tile === "T") {
 					this.hazards.push(
-						new SpikeTrap(services, x, y, (spikeCount % 2) * 0.9, this.tileset),
+						new SpikeTrap(services, x, y, (spikeCount % 2) * 0.9),
 					);
 					spikeCount += 1;
 				} else if (tile in FIRE_JET_DIRECTIONS) {
@@ -437,6 +480,10 @@ export default class Room {
 	 * @returns {void}
 	 */
 	update(dt) {
+		this.combatEffects.update(dt);
+		for (const stain of this.stains) {
+			if (stain.delay > 0) stain.delay -= dt;
+		}
 		for (const door of this.doors) {
 			door.update(dt);
 		}
@@ -447,7 +494,8 @@ export default class Room {
 		for (const entity of this.entities) {
 			if (entity.isRemoved && entity instanceof Enemy) {
 				const center = entity.getCenter();
-				this.souls.push(new Soul(center.x, center.y));
+				this.burstAt(center);
+				this.spawnSoul(center.x, center.y);
 			}
 		}
 		this.entities = this.entities.filter((e) => !e.isRemoved);
@@ -477,6 +525,78 @@ export default class Room {
 			for (const hazard of this.hazards) {
 				hazard.update(dt, this);
 			}
+		}
+	}
+
+	/**
+	 * @param {DamageableEntity} target
+	 * @param {number} damage
+	 * @param {Vector} source
+	 * @param {string} [hitSound]
+	 */
+	hitEnemy(target, damage, source, hitSound = SoundName.FleshHit) {
+		const before = target instanceof Enemy ? target.health : 0;
+		target.takeDamage(damage, source, hitSound);
+		if (target instanceof Enemy && target.health < before) {
+			this.burstAt(target.getCenter(), source);
+		}
+	}
+
+	/**
+	 * Hits spray away from the attacker. Deaths scatter in every direction.
+	 * @param {Vector} center
+	 * @param {Vector} [source]
+	 */
+	burstAt(center, source) {
+		const count = source ? 6 : 24;
+		const direction = source
+			? Math.atan2(center.y - source.y, center.x - source.x)
+			: 0;
+		const spread = source ? Math.PI * 0.85 : Math.PI * 2;
+		const gravity = 240;
+		for (let i = 0; i < count; i++) {
+			const angle = direction + ((i + Math.random()) / count - 0.5) * spread;
+			const speed = 55 + Math.random() * 60;
+			const velocity = new Vector(
+				Math.cos(angle) * speed,
+				Math.sin(angle) * speed - 25,
+			);
+			const lifetime = (source ? 0.16 : 0.26) + Math.random() * 0.14;
+			const ash = !source && i % 4 === 0;
+			this.combatEffects.add(
+				new Particle(center.x, center.y, ash ? ASH : BLOOD[i % BLOOD.length], {
+					velocity,
+					force: new Vector(0, gravity),
+					radius: source
+						? 0.65 + Math.random() * 0.55
+						: 1 + Math.random() * 1.2,
+					lifetime,
+				}),
+			);
+
+			// Estimate where every other red drop lands as its airborne sprite fades.
+			if (i % 2 === 0) continue;
+			const x = Math.round(center.x + velocity.x * lifetime);
+			const y = Math.round(
+				center.y + velocity.y * lifetime + (gravity * lifetime ** 2) / 2,
+			);
+			const { col, row } = this.worldToGrid(x, y);
+			if (
+				col <= 0 ||
+				row <= 0 ||
+				col >= this.columns - 1 ||
+				row >= this.rows - 1 ||
+				this.isSolidTile(col, row) ||
+				this.isHazardTile(col, row)
+			)
+				continue;
+			this.stains.push({
+				x,
+				y,
+				size: source ? 2 : 2 + (i % 3),
+				delay: lifetime,
+			});
+			if (this.stains.length > MAX_STAINS) this.stains.shift();
 		}
 	}
 
@@ -578,10 +698,25 @@ export default class Room {
 			door.render(context, this);
 		}
 
+		context.save();
+		context.fillStyle = "#680717";
+		for (const { x, y, size, delay } of this.stains) {
+			if (delay <= 0) context.fillRect(x, y, size, size - 1);
+		}
+		context.restore();
+
 		// Pass 1.5: floor hazards (lava, spikes, fire jets) underneath entities and obstacles.
 		for (const hazard of this.hazards) {
 			hazard.render(context, this);
 		}
+
+		// Keep shadows below every sprite, including nearby pillars.
+		context.save();
+		if (this.player) drawShadow(context, this.player.getHitbox());
+		for (const entity of this.entities) {
+			if (entity instanceof Enemy) drawShadow(context, entity.getHitbox());
+		}
+		context.restore();
 
 		// Pass 2: obstacles, after all ground, since tall ones overlap the tile above.
 		this.layout.forEach((line, row) => {
@@ -609,5 +744,6 @@ export default class Room {
 		for (const projectile of this.projectiles) {
 			projectile.render(context);
 		}
+		this.combatEffects.render(context);
 	}
 }

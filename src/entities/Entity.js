@@ -143,15 +143,17 @@ export default class Entity {
 	 *
 	 * @param {number} amount Damage amount.
 	 * @param {Vector} [_sourcePosition] Origin of the hit (used by subclasses for knockback).
+	 * @param {string} [hitSound] Played only when health drops.
 	 * @returns {void}
 	 */
-	takeDamage(amount, _sourcePosition) {
+	takeDamage(amount, _sourcePosition, hitSound) {
 		if (this.isDead || amount <= 0) {
 			return;
 		}
 
 		this.health = Math.max(0, this.health - amount);
 		this.flashTimer = ENTITY_FLASH_DURATION;
+		if (hitSound) this.services.sounds.play(hitSound);
 	}
 	/**
 	 * Restores health, up to the maximum.

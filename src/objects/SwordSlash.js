@@ -42,7 +42,7 @@ const FRAME_SIZE = 32;
 const FRAME_DURATION = 0.035; //the slash lasts 0.21 s.
 const SLASH_SCALE = 1.2; // How much bigger to draw the crescent.
 
-// Crescent frames: player sheet row 1, columns 4–9. Drawn as a slash to the right.
+// Crescent frames: player sheet row 1, columns 4â€“9. Drawn as a slash to the right.
 const SLASH_FRAMES = Array.from({ length: 6 }, (_, i) => ({
 	x: (4 + i) * FRAME_SIZE,
 	y: FRAME_SIZE,
@@ -78,7 +78,7 @@ const SWORD_FRAME = {
 };
 const GRIP = { x: 16, y: 26 }; // Where the hand holds the sword, inside its 32x32 cell.
 const HAND = { x: 16, y: 18 }; // Where the hand is, inside the player's 32x32 frame.
-const SWING_ARC = 2; // Radians the blade sweeps through (~115°).
+const SWING_ARC = 2; // Radians the blade sweeps through (~115Â°).
 const SLASH_DURATION = SLASH_FRAMES.length * FRAME_DURATION;
 
 /**
@@ -172,7 +172,7 @@ export default class SwordSlash {
 
 			if (isAABBCollision(hitbox, enemy.getHitbox())) {
 				// Passing where the hit came from lets enemies knock themselves back.
-				enemy.takeDamage(this.damage, this.player.getCenter());
+				room.hitEnemy(enemy, this.damage, this.player.getCenter());
 				this.alreadyHit.add(enemy);
 			}
 		}
@@ -238,9 +238,9 @@ export default class SwordSlash {
 	 * @returns {void}
 	 */
 	renderSword(context) {
-		const progress = Math.min(this.elapsed / SLASH_DURATION, 1); // 0 → 1
-		const sweep = (progress - 0.5) * SWING_ARC; // -1 → +1 radians
-		// The sprite points up, which is -90°, so add 90° to aim it at ROTATION.
+		const progress = Math.min(this.elapsed / SLASH_DURATION, 1); // 0 â†’ 1
+		const sweep = (progress - 0.5) * SWING_ARC; // -1 â†’ +1 radians
+		// The sprite points up, which is -90Â°, so add 90Â° to aim it at ROTATION.
 		const angle = ROTATION[this.direction] + Math.PI / 2 + sweep;
 
 		context.save();

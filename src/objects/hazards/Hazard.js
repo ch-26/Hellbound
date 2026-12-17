@@ -16,6 +16,9 @@ import { HAZARD_DAMAGE_COOLDOWN, TILE_SIZE } from "@src/config.js";
  * idle -> warning -> active phase cycle. Hazards without a cycle stay active.
  */
 export default class Hazard {
+	/** @type {string | undefined} */
+	hitSound;
+
 	/** @type {GameServices} */
 	services;
 
@@ -179,7 +182,7 @@ export default class Hazard {
 					hitRect.x + hitRect.width / 2,
 					hitRect.y + hitRect.height / 2,
 				);
-				entity.takeDamage(this.damage, sourceCenter);
+				entity.takeDamage(this.damage, sourceCenter, this.hitSound);
 				this.cooldowns.set(entity, HAZARD_DAMAGE_COOLDOWN);
 			}
 		}

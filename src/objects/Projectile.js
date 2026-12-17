@@ -1,7 +1,7 @@
 import Animation from "@lib/Animation.js";
 import { isAABBCollision } from "@lib/Collision.js";
 import Vector from "@lib/Vector.js";
-import { ProjectileOwner } from "@src/enums.js";
+import { ProjectileOwner, SoundName } from "@src/enums.js";
 
 /**
  * Data-driven projectile shared by enemies (Shooter, Boss) and player upgrades.
@@ -89,7 +89,7 @@ export default class Projectile {
 			const player = room.getPlayer();
 
 			if (!player.isDead && isAABBCollision(hitbox, player.getHitbox())) {
-				player.takeDamage(this.damage, this.position);
+				player.takeDamage(this.damage, this.position, SoundName.BurnHurt);
 				this.isRemoved = true;
 			}
 			return;
@@ -103,7 +103,7 @@ export default class Projectile {
 			}
 
 			if (isAABBCollision(hitbox, entity.getHitbox())) {
-				entity.takeDamage(this.damage, this.position);
+				room.hitEnemy(entity, this.damage, this.position, SoundName.BurnHurt);
 				this.isRemoved = true;
 				return;
 			}
