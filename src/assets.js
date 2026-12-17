@@ -148,6 +148,78 @@ export const imageDefinitions = [
 		width: 39,
 		height: 42,
 	},
+	{
+		name: ImageName.BossIdle1,
+		path: "./assets/images/boss-idle-1.png",
+		width: 320,
+		height: 320,
+	},
+	{
+		name: ImageName.BossOpening,
+		path: "./assets/images/boss-opening.png",
+		width: 320,
+		height: 640,
+	},
+	{
+		name: ImageName.BossFireBreath1,
+		path: "./assets/images/boss-fire-breath-1.png",
+		width: 320,
+		height: 640,
+	},
+	{
+		name: ImageName.BossHandSlam1,
+		path: "./assets/images/boss-hand-slam-1.png",
+		width: 640,
+		height: 640,
+	},
+	{
+		name: ImageName.BossTransition,
+		path: "./assets/images/boss-transition.png",
+		width: 640,
+		height: 640,
+	},
+	{
+		name: ImageName.BossIdle2,
+		path: "./assets/images/boss-idle-2.png",
+		width: 320,
+		height: 320,
+	},
+	{
+		name: ImageName.BossFireBreath2,
+		path: "./assets/images/boss-fire-breath-2.png",
+		width: 320,
+		height: 320,
+	},
+	{
+		name: ImageName.BossHandSlam2,
+		path: "./assets/images/boss-hand-slam-2.png",
+		width: 640,
+		height: 640,
+	},
+	{
+		name: ImageName.BossDeath,
+		path: "./assets/images/boss-death.png",
+		width: 320,
+		height: 640,
+	},
+	{
+		name: ImageName.BossFireball,
+		path: "./assets/images/boss-fireball.png",
+		width: 32,
+		height: 64,
+	},
+	{
+		name: ImageName.BossLasers,
+		path: "./assets/images/boss-lasers.png",
+		width: 64,
+		height: 320,
+	},
+	{
+		name: ImageName.Level3Tileset,
+		path: "./assets/images/level-3-tileset.png",
+		width: 320,
+		height: 320,
+	},
 ];
 
 /**

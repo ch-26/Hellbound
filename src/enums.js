@@ -34,6 +34,18 @@ export const ImageName = {
 	FireballCard: "fireball-card",
 	DemonicArmCard: "demonic-arm-card",
 	PlaceHolderCard: "place-holder-card",
+	BossIdle1: "boss-idle-1",
+	BossOpening: "boss-opening",
+	BossFireBreath1: "boss-fire-breath-1",
+	BossHandSlam1: "boss-hand-slam-1",
+	BossTransition: "boss-transition",
+	BossIdle2: "boss-idle-2",
+	BossFireBreath2: "boss-fire-breath-2",
+	BossHandSlam2: "boss-hand-slam-2",
+	BossDeath: "boss-death",
+	BossFireball: "boss-fireball",
+	BossLasers: "boss-lasers",
+	Level3Tileset: "level-3-tileset",
 };
 
 export const SoundName = {
@@ -73,6 +85,16 @@ export const ChargerStateName = /** @type {const} */ ({
 	Windup: "windup",
 	Charging: "charging",
 	Stunned: "stunned",
+	Dying: "dying",
+});
+
+export const BossStateName = /** @type {const} */ ({
+	Intro: "intro",
+	Idle: "idle",
+	FireBreath: "fire-breath",
+	HandSlam: "hand-slam",
+	Lasers: "lasers",
+	Transition: "transition",
 	Dying: "dying",
 });
 
