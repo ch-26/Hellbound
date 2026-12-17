@@ -5,6 +5,7 @@ export const StateName = {
 	Instructions: "instructions",
 	Play: "play",
 	GameOver: "game-over",
+	Victory: "victory",
 	Upgrade: "upgrade",
 };
 
@@ -37,6 +38,7 @@ export const SoundName = {
 	Slash1: "slash1",
 	Slash2: "slash2",
 	Level1Music: "level-1-music",
+	Level2Music: "level-2-music",
 };
 
 export const Direction = /** @type {const} */ ({
@@ -50,6 +52,13 @@ export const PlayerStateName = {
 	Idle: "idle",
 	Walking: "walking",
 };
+
+/** A room's life, as in the README's Room diagram. */
+export const RoomState = /** @type {const} */ ({
+	Unvisited: "unvisited",
+	Locked: "locked",
+	Cleared: "cleared",
+});
 
 export const EnemyType = /** @type {const} */ ({
 	Chaser: "chaser",

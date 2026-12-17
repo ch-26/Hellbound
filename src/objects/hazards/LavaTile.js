@@ -1,8 +1,7 @@
 import Animation from "@lib/Animation.js";
-import Sprite from "@lib/Sprite.js";
 import { LAVA_TILE_DAMAGE, TILE_SIZE } from "@src/config.js";
-import { ImageName } from "@src/enums.js";
 import Hazard from "@src/objects/hazards/Hazard.js";
+import { cutSprite, LAVA_CRACKS } from "@src/world/tilesets.js";
 
 /**
  * Always-active molten lava tile that flows across 4 sprite frames and
@@ -20,21 +19,24 @@ export default class LavaTile extends Hazard {
 	 * @param {number} y Top-left y position in pixels.
 	 * @param {number} [col=0] Grid column (picks the matching half of the 64px lava pattern).
 	 * @param {number} [row=0] Grid row (offsets the starting animation frame so tiles flow seamlessly).
+	 * @param {Tileset} [tileset=LAVA_CRACKS] Look of the floor it's on.
 	 */
-	constructor(services, x, y, col = 0, row = 0) {
+	constructor(services, x, y, col = 0, row = 0, tileset = LAVA_CRACKS) {
 		// No cycle passed -> Hazard stays active at all times.
 		super(services, x, y, LAVA_TILE_DAMAGE);
 
-		const sheet = services.images.get(ImageName.Level2Tileset);
-		const sheetX = 64 + (col % 2) * TILE_SIZE;
-
-		// Cycle vertically through the 4 rows of the lava strip on Level2Tileset.
+		// Cycle vertically through the 4 rows of the tileset's lava strip.
 		/** @type {Sprite[]} */
 		const frames = [];
 		for (let i = 0; i < 4; i++) {
 			const sheetRow = (row + i) % 4;
 			frames.push(
-				new Sprite(sheet, sheetX, sheetRow * TILE_SIZE, TILE_SIZE, TILE_SIZE),
+				cutSprite(services, tileset, {
+					x: tileset.lava.x + (col % 2) * TILE_SIZE,
+					y: tileset.lava.y + sheetRow * TILE_SIZE,
+					width: TILE_SIZE,
+					height: TILE_SIZE,
+				}),
 			);
 		}
 

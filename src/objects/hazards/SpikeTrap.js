@@ -8,6 +8,7 @@ import {
 } from "@src/config.js";
 import { ImageName } from "@src/enums.js";
 import Hazard from "@src/objects/hazards/Hazard.js";
+import { cutSprite, LAVA_CRACKS } from "@src/world/tilesets.js";
 
 /**
  * Timed floor trap that cycles between retracted (idle), warning (spikes peeking out),
@@ -28,8 +29,9 @@ export default class SpikeTrap extends Hazard {
 	 * @param {number} x Top-left x position in pixels.
 	 * @param {number} y Top-left y position in pixels.
 	 * @param {number} [initialDelay=0] Optional offset in seconds to stagger traps.
+	 * @param {Tileset} [tileset=LAVA_CRACKS] Look of the floor it's on.
 	 */
-	constructor(services, x, y, initialDelay = 0) {
+	constructor(services, x, y, initialDelay = 0, tileset = LAVA_CRACKS) {
 		super(services, x, y, SPIKE_TRAP_DAMAGE, {
 			idle: SPIKE_TRAP_RETRACTED_DURATION,
 			warning: SPIKE_TRAP_WARNING_DURATION,
@@ -37,13 +39,12 @@ export default class SpikeTrap extends Hazard {
 			initialDelay,
 		});
 
-		const level2Sheet = services.images.get(ImageName.Level2Tileset);
 		const level1Sheet = services.images.get(ImageName.Level1Tileset);
 
-		// Recessed stone slab from Level 2 tileset, plus spike tips/full spikes from Level 1 tileset.
-		this.plateSprite = new Sprite(level2Sheet, 28, 160, 28, 28);
-		this.peekSprite = new Sprite(level1Sheet, 224, 144, TILE_SIZE, 10);
-		this.spikeSprite = new Sprite(level1Sheet, 224, 144, TILE_SIZE, 24);
+		// Recessed stone slab from the floor's tileset. Only Level 1's has spikes.
+		this.plateSprite = cutSprite(services, tileset, tileset.spikePlate);
+		this.peekSprite = new Sprite(level1Sheet, 224, 160, TILE_SIZE, 8);
+		this.spikeSprite = new Sprite(level1Sheet, 224, 160, TILE_SIZE, 16);
 	}
 
 	/**
@@ -59,13 +60,20 @@ export default class SpikeTrap extends Hazard {
 
 		this.plateSprite.render(context, x + 2, y + 2);
 
-		if (this.isWarning) {
-			this.peekSprite.render(context, x, y + 18);
+		if (this.isIdle) {
 			return;
 		}
 
-		if (this.isActive) {
-			this.spikeSprite.render(context, x, y + 4);
+		// The spikes are dark grey on the sheet, so brighten them to stand out.
+		context.save();
+		context.filter = "brightness(2.2)";
+		if (this.isWarning) {
+			this.peekSprite.render(context, x, y + 12);
+		} else {
+			this.spikeSprite.render(context, x, y - 1);
+			this.spikeSprite.render(context, x, y + 8);
+			this.spikeSprite.render(context, x, y + 17);
 		}
+		context.restore();
 	}
 }

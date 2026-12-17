@@ -40,42 +40,51 @@ export default class Shooter extends Enemy {
 	 * @param {GameServices} services Browser and game services.
 	 * @param {number} x Initial x position in pixels.
 	 * @param {number} y Initial y position in pixels.
+	 * @param {number} [floorIndex] Zero-based floor for sprite selection.
 	 */
-	constructor(services, x, y) {
+	constructor(services, x, y, floorIndex = 0) {
 		super(services, x, y, SHOOTER_HEALTH, SHOOTER_DAMAGE, SHOOTER_SOUL_VALUE);
+		const alternate = floorIndex === 1;
+		const sheet = alternate ? ImageName.DragonShooter : ImageName.ImpShooter;
+		this.artOverhang = alternate ? 16 : 0;
+		/** @param {number} row Sheet row.
+		 * @param {number} count Number of frames.
+		 * @param {number} [start] Starting column.
+		 */
+		const frames = (row, count, start = 0) =>
+			this.loadSpriteRow(
+				sheet,
+				row,
+				start,
+				count,
+				alternate ? 32 : 32,
+				32 + this.artOverhang,
+			);
 
 		this.idleSprites = {
-			left: this.loadSpriteRow(ImageName.ImpShooter, 0, 0, 1)[0],
-			right: this.loadSpriteRow(ImageName.ImpShooter, 1, 0, 1)[0],
+			left: frames(0, 1)[0],
+			right: frames(1, 1)[0],
 		};
 
 		this.shootAnimations = {
-			left: new Animation(
-				this.loadSpriteRow(ImageName.ImpShooter, 2, 0, 5),
-				Shooter.SHOOT_ANIM_INTERVAL,
-				1,
-			),
-			right: new Animation(
-				this.loadSpriteRow(ImageName.ImpShooter, 3, 0, 5),
-				Shooter.SHOOT_ANIM_INTERVAL,
-				1,
-			),
+			left: new Animation(frames(2, 5), Shooter.SHOOT_ANIM_INTERVAL, 1),
+			right: new Animation(frames(3, 5), Shooter.SHOOT_ANIM_INTERVAL, 1),
 		};
 
 		this.deathAnimations = {
-			left: new Animation(
-				this.loadSpriteRow(ImageName.ImpShooter, 4, 0, 2),
-				Shooter.DEATH_ANIM_INTERVAL,
-				1,
-			),
-			right: new Animation(
-				this.loadSpriteRow(ImageName.ImpShooter, 5, 0, 2),
-				Shooter.DEATH_ANIM_INTERVAL,
-				1,
-			),
+			left: new Animation(frames(4, 2), Shooter.DEATH_ANIM_INTERVAL, 1),
+			right: new Animation(frames(5, 2), Shooter.DEATH_ANIM_INTERVAL, 1),
 		};
 
-		this.fireballSprites = this.loadSpriteRow(ImageName.ImpShooter, 0, 5, 4);
+		this.fireballSprites = this.loadSpriteRow(
+			sheet,
+			0,
+			5,
+			4,
+			32,
+			32,
+			alternate ? 16 : 0,
+		);
 	}
 
 	/** @returns {void} */

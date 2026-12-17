@@ -19,6 +19,36 @@ declare global {
 		height: number;
 	};
 
+	/** Where every piece of a floor's look sits on its tileset image. */
+	type Tileset = {
+		/** Key of the image in ImageName. */
+		readonly image: string;
+		/** Top-left of the 64x64 ground block. */
+		readonly floor: { readonly x: number; readonly y: number };
+		/** Top-left of the 64x128 lava block. */
+		readonly lava: { readonly x: number; readonly y: number };
+		/** Top-left of the 88x32 horizontal wall strip. */
+		readonly band: { readonly x: number; readonly y: number };
+		/** The thin vertical wall. */
+		readonly column: SpriteFrameDefinition;
+		/** Obstacles by layout letter. footY is the row of the sprite that touches the ground. */
+		readonly obstacles: Record<
+			string,
+			{ readonly frame: SpriteFrameDefinition; readonly footY: number }
+		>;
+		/** Stone slab under a spike trap. */
+		readonly spikePlate: SpriteFrameDefinition;
+		/** Stone block a fire jet shoots from. */
+		readonly jetBase: SpriteFrameDefinition;
+		/** What blocks a locked door, and where to draw it inside each door tile. */
+		readonly doorTrap: {
+			/** 1 draws it as it is on the sheet. */
+			readonly brightness: number;
+			readonly frame: SpriteFrameDefinition;
+			readonly spots: readonly { readonly x: number; readonly y: number }[];
+		};
+	};
+
 	/** Cardinal facing direction for movement, aiming, and directional hazards. */
 	type Facing = "up" | "down" | "left" | "right";
 
