@@ -1,8 +1,15 @@
 import Input from "@lib/Input.js";
 import Sprite from "@lib/Sprite.js";
 import State from "@lib/State.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, DEBUG_TOGGLE_KEY } from "@src/config.js";
+import {
+	CANVAS_HEIGHT,
+	CANVAS_WIDTH,
+	DEBUG_TOGGLE_KEY,
+	HUD_HEIGHT,
+	TILE_SIZE,
+} from "@src/config.js";
 import Entity from "@src/entities/Entity.js";
+import Boss from "@src/entities/enemies/Boss.js";
 import Charger from "@src/entities/enemies/Charger.js";
 import Chaser from "@src/entities/enemies/Chaser.js";
 import Shooter from "@src/entities/enemies/Shooter.js";
@@ -18,7 +25,7 @@ import {
 	FLOOR_GRID_SIZE,
 	generateFloor,
 } from "@src/world/FloorGenerator.js";
-import { pickLayout } from "@src/world/layouts.js";
+import { pickLayout, SATAN_LAYOUT } from "@src/world/layouts.js";
 import Room from "@src/world/Room.js";
 import { FLOOR_TILESETS } from "@src/world/tilesets.js";
 
@@ -112,6 +119,12 @@ export default class PlayState extends State {
 	/** Souls collected towards the next level. */
 	exp = 0;
 
+	/** True on floor 3, Satan's arena. */
+	inArena = false;
+
+	/** @type {Boss | undefined} Satan, while the player is in his arena. */
+	boss;
+
 	/** One heart, drawn once for every point of health the player has left. */
 	heart = new Sprite(this.game.images.get(ImageName.Heart), 0, 0, 43, 37);
 
@@ -145,9 +158,19 @@ export default class PlayState extends State {
 	 * @returns {void}
 	 */
 	startFloor() {
+		// Floor 3 (after the last generated floor) is only Satan's arena.
+		if (this.floorIndex >= FLOOR_TILESETS.length) {
+			this.game.music.play(FLOOR_MUSIC[FLOOR_MUSIC.length - 1]);
+			this.rooms.clear();
+			this.enterArena();
+			return;
+		}
+
 		this.game.music.play(FLOOR_MUSIC[this.floorIndex]);
 		this.floor = generateFloor();
 		this.rooms.clear();
+		this.inArena = false;
+		this.boss = undefined;
 
 		for (const cell of this.floor.values()) {
 			if (cell.type === "start") {
@@ -161,16 +184,17 @@ export default class PlayState extends State {
 	}
 
 	/**
-	 * Goes through the exit: to the next floor, or out of Hell after the last.
+	 * Goes through the exit: to the next floor (after floor 2, that's Satan's
+	 * arena on floor 3), or out of Hell once he's beaten.
 	 *
 	 * @returns {void}
 	 */
 	leaveFloor() {
-		if (this.floorIndex + 1 < FLOOR_TILESETS.length) {
-			this.transition = 0;
-		} else {
+		if (this.inArena) {
 			this.game.music.stop();
 			this.game.stateMachine.change(StateName.Victory);
+		} else {
+			this.transition = 0;
 		}
 	}
 
@@ -190,10 +214,66 @@ export default class PlayState extends State {
 		this.room.projectiles = [];
 
 		this.cell = cell;
+		this.moveIn(room);
+	}
+
+	/**
+	 * Makes a room the current one and puts the player (and his saws) in it.
+	 *
+	 * @param {Room} room The room to move into.
+	 * @returns {void}
+	 */
+	moveIn(room) {
 		this.room = room;
 		this.room.player = this.player;
 		this.player.room = room;
+
+		// Saws live in the room's projectiles, so they have to come along.
+		const { saw } = this.player;
+		if (saw && !room.projectiles.includes(saw)) {
+			room.spawnProjectile(saw);
+		}
+
 		room.onPlayerEnter();
+	}
+
+	/**
+	 * Floor 3: Satan's arena, the only place he appears. Its exit door locks
+	 * until he dies; beating him gives a free upgrade pick, then the exit
+	 * leads out of Hell.
+	 *
+	 * @returns {void}
+	 */
+	enterArena() {
+		const arena = new Room(this.game, {
+			layout: SATAN_LAYOUT,
+			exitSide: "down",
+			// No tileset of its own: the last floor's door trap blocks the exit.
+			tileset: FLOOR_TILESETS[FLOOR_TILESETS.length - 1],
+			arenaImage: ImageName.Level3Tileset,
+		});
+		arena.onSoulCollected = () => this.addExp(1);
+		arena.onHeartCollected = () => this.player.heal(1);
+		// Free pick for beating him, on top of his soul.
+		arena.onCleared = () => {
+			this.pendingLevelUps += 1;
+		};
+
+		// His wing line sits on the edge between the dark top band and the floor.
+		this.boss = new Boss(
+			this.game,
+			CANVAS_WIDTH / 2,
+			HUD_HEIGHT + 4 * TILE_SIZE,
+		);
+		arena.entities.push(this.boss);
+
+		this.room.projectiles = [];
+		this.moveIn(arena);
+		this.inArena = true;
+
+		const start = arena.getSpawns("p")[0];
+		this.player.position.x = start.x;
+		this.player.position.y = start.y;
 	}
 
 	/**
@@ -209,9 +289,7 @@ export default class PlayState extends State {
 			exitSide: cell.type === "boss" ? entrance?.opposite : undefined,
 			tileset: FLOOR_TILESETS[this.floorIndex],
 		});
-		room.onSoulCollected = () => {
-			this.pendingLevelUps += 1;
-		};
+		room.onSoulCollected = () => this.addExp(1);
 		room.onHeartCollected = () => this.player.heal(1);
 		room.onCleared = () => this.dropReward(room);
 

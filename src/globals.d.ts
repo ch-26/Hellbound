@@ -52,6 +52,16 @@ declare global {
 	/** Cardinal facing direction for movement, aiming, and directional hazards. */
 	type Facing = "up" | "down" | "left" | "right";
 
+	/** One boss frame: where it is on its sheet and where it goes relative to the boss's anchor. */
+	type BossFrameDefinition = {
+		x: number;
+		y: number;
+		width: number;
+		height: number;
+		offsetX: number;
+		offsetY: number;
+	};
+
 	/** A tile coordinate in room grid space. */
 	type GridCell = {
 		readonly col: number;

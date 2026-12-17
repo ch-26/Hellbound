@@ -78,3 +78,14 @@ export const FIREBALL_DAMAGE = 1;
 
 // Demonic Arm upgrade: the sword turns black and each pick makes it this much bigger.
 export const DEMONIC_ARM_BONUS = 0.33;
+
+// Boss (Satan) tuning.
+export const BOSS_HEALTH = 16; // He can only be hurt on his slammed-down arm.
+export const BOSS_ATTACK_DELAY = [1.6, 1.0]; // Seconds of idle between attacks, phase 1 / phase 2.
+export const BOSS_FIREBALL_COUNT = [3, 5]; // Fireballs per fire breath, phase 1 / phase 2.
+export const BOSS_FIREBALL_SPEED = [140, 175]; // Pixels per second, phase 1 / phase 2.
+export const BOSS_FIREBALL_SPREAD = 0.3; // Radians between fireballs in one breath.
+export const BOSS_SLAM_DAMAGE = 1;
+export const BOSS_LASER_WARNING = 0.8; // Seconds the faint warning beams blink.
+export const BOSS_LASER_DURATION = 0.5; // Seconds the real beams hurt.
+export const BOSS_LASER_DAMAGE = 1;

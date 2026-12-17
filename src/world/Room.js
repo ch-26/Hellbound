@@ -1,3 +1,4 @@
+import Sprite from "@lib/Sprite.js";
 import Vector from "@lib/Vector.js";
 import { HUD_HEIGHT, ROOM_COLUMNS, ROOM_ROWS, TILE_SIZE } from "@src/config.js";
 import Enemy from "@src/entities/enemies/Enemy.js";
@@ -23,8 +24,8 @@ const FIRE_JET_DIRECTIONS = {
 	">": Direction.Right,
 };
 
-/** Tiles you can't walk through that stand on floor. */
-const OBSTACLES = new Set(["I", "H"]);
+/** Tiles you can't walk through that stand on floor. B is where the boss stands. */
+const OBSTACLES = new Set(["I", "H", "B"]);
 
 /** Entities' feet sit about here inside a tile; obstacles are drawn so their base lines up with it. */
 const FOOT_LINE = 28;
@@ -35,6 +36,8 @@ const FOOT_LINE = 28;
  * @property {Iterable<Facing>} [doorSides] Sides that lead to another room.
  * @property {Facing} [exitSide] Side that leads to the next floor, if any.
  * @property {Tileset} [tileset=LAVA_CRACKS] Look of the floor it's on.
+ * @property {string} [arenaImage] A tileset whose 320x192 arena picture (at
+ *   y 128) is drawn at 2x as the whole background, in place of the tiles.
  */
 
 /**
@@ -102,9 +105,15 @@ export default class Room {
 			doorSides = [],
 			exitSide,
 			tileset = LAVA_CRACKS,
+			arenaImage,
 		} = {},
 	) {
 		this.tileset = tileset;
+
+		/** @type {Sprite | undefined} */
+		this.arena = arenaImage
+			? new Sprite(services.images.get(arenaImage), 0, 128, 320, 192)
+			: undefined;
 		this.doors = [...doorSides].map((side) => new Door(side));
 		if (exitSide) {
 			this.doors.push(new Door(exitSide, true));
@@ -545,20 +554,25 @@ export default class Room {
 			this.rows * this.tileSize,
 		);
 
-		// Pass 1: ground (floor, lava, walls).
-		this.layout.forEach((line, row) => {
-			[...line].forEach((tile, col) => {
-				const x = this.offsetX + col * this.tileSize;
-				const y = this.offsetY + row * this.tileSize;
+		if (this.arena) {
+			// One big picture covers the whole screen; the layout is only for collision.
+			this.arena.render(context, 0, 0, 2);
+		} else {
+			// Pass 1: ground (floor, lava, walls).
+			this.layout.forEach((line, row) => {
+				[...line].forEach((tile, col) => {
+					const x = this.offsetX + col * this.tileSize;
+					const y = this.offsetY + row * this.tileSize;
 
-				if (tile === "#") {
-					this.renderWall(context, col, row, x, y);
-				} else {
-					// Floor, hazards, spawn letters and obstacles all stand on floor.
-					this.tiles.floor[row % 2][col % 2].render(context, x, y);
-				}
+					if (tile === "#") {
+						this.renderWall(context, col, row, x, y);
+					} else {
+						// Floor, hazards, spawn letters and obstacles all stand on floor.
+						this.tiles.floor[row % 2][col % 2].render(context, x, y);
+					}
+				});
 			});
-		});
+		}
 
 		for (const door of this.doors) {
 			door.render(context, this);

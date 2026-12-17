@@ -166,3 +166,24 @@ export function pickLayout(type) {
 	}
 	return pickRandomElement(NORMAL_LAYOUTS);
 }
+
+/**
+ * Floor 3: Satan's arena, the only place he appears (drawn with the level 3
+ * arena picture, so only its walls matter). The exit door is cut into the
+ * bottom wall and stays locked until he dies.
+ * - B: where Satan stands; solid, so the player stays in front of him
+ * - p: where the player arrives
+ */
+export const SATAN_LAYOUT = [
+	"####################",
+	"#BBBBBBBBBBBBBBBBBB#",
+	"#BBBBBBBBBBBBBBBBBB#",
+	"#BBBBBBBBBBBBBBBBBB#",
+	"#..................#",
+	"#..................#",
+	"#..................#",
+	"#.........p........#",
+	"#..................#",
+	"#..................#",
+	"####################",
+];
