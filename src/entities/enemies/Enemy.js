@@ -20,6 +20,7 @@ export default class Enemy extends Entity {
 
 	/** @type {number} */
 	contactDamage;
+	artOverhang = 0;
 
 	/** @type {number} */
 	soulValue;
@@ -65,15 +66,26 @@ export default class Enemy extends Entity {
 	}
 
 	/**
-	 * Loads a contiguous horizontal slice of 32x32 sprites from a sprite sheet.
+	 * Loads a contiguous horizontal slice of sprites from a sprite sheet.
 	 *
 	 * @param {string} imageName Registered image name from ImageName.
 	 * @param {number} row Zero-based row index on the sheet.
 	 * @param {number} startCol Zero-based starting column index.
 	 * @param {number} count Number of frames to slice.
+	 * @param {number} [width] Frame width.
+	 * @param {number} [height] Frame height.
+	 * @param {number} [offsetX] Horizontal sheet padding.
 	 * @returns {Sprite[]} Sliced sprites for an Animation.
 	 */
-	loadSpriteRow(imageName, row, startCol, count) {
+	loadSpriteRow(
+		imageName,
+		row,
+		startCol,
+		count,
+		width = TILE_SIZE,
+		height = TILE_SIZE,
+		offsetX = 0,
+	) {
 		const sheet = this.services.images.get(imageName);
 		/** @type {Sprite[]} */
 		const frames = [];
@@ -82,10 +94,10 @@ export default class Enemy extends Entity {
 			frames.push(
 				new Sprite(
 					sheet,
-					(startCol + i) * TILE_SIZE,
-					row * TILE_SIZE,
-					TILE_SIZE,
-					TILE_SIZE,
+					offsetX + (startCol + i) * width,
+					row * height,
+					width,
+					height,
 				),
 			);
 		}
@@ -198,8 +210,8 @@ export default class Enemy extends Entity {
 	 * @returns {void}
 	 */
 	renderSprite(context, sprite) {
-		const drawX = Math.round(this.position.x);
-		const drawY = Math.round(this.position.y);
+		const drawX = Math.round(this.position.x + (this.width - sprite.width) / 2);
+		const drawY = Math.round(this.position.y + this.height - sprite.height);
 
 		context.save();
 		if (this.flashTimer > 0) {
@@ -223,7 +235,7 @@ export default class Enemy extends Entity {
 		const barWidth = 22;
 		const barHeight = 3;
 		const x = Math.round(this.position.x + (this.width - barWidth) / 2);
-		const y = Math.round(this.position.y - 5);
+		const y = Math.round(this.position.y - 5 - this.artOverhang);
 		const ratio = Math.max(0, this.health / this.maxHealth);
 
 		context.fillStyle = "#1b1b1b";

@@ -1,15 +1,17 @@
-import Sprite from "@lib/Sprite.js";
 import Vector from "@lib/Vector.js";
 import { HUD_HEIGHT, ROOM_COLUMNS, ROOM_ROWS, TILE_SIZE } from "@src/config.js";
 import Enemy from "@src/entities/enemies/Enemy.js";
-import { Direction, ImageName } from "@src/enums.js";
+import { Direction, RoomState } from "@src/enums.js";
+import Door from "@src/objects/Door.js";
 import FireJet from "@src/objects/hazards/FireJet.js";
 import LavaTile from "@src/objects/hazards/LavaTile.js";
 import SpikeTrap from "@src/objects/hazards/SpikeTrap.js";
 import Soul from "@src/objects/Soul.js";
 import { DEMO_LAYOUT } from "./layouts.js";
+import { cutSprite, LAVA_CRACKS } from "./tilesets.js";
 
 /** @import Entity from "@src/entities/Entity.js" */
+/** @import Heart from "@src/objects/Heart.js" */
 /** @import Hazard from "@src/objects/hazards/Hazard.js" */
 
 /** Layout symbols that spawn a directional FireJet. */
@@ -26,6 +28,14 @@ const OBSTACLES = new Set(["I", "H"]);
 
 /** Entities' feet sit about here inside a tile; obstacles are drawn so their base lines up with it. */
 const FOOT_LINE = 28;
+
+/**
+ * @typedef {object} RoomOptions
+ * @property {readonly string[]} [layout=DEMO_LAYOUT] Rows of tile characters.
+ * @property {Iterable<Facing>} [doorSides] Sides that lead to another room.
+ * @property {Facing} [exitSide] Side that leads to the next floor, if any.
+ * @property {Tileset} [tileset=LAVA_CRACKS] Look of the floor it's on.
+ */
 
 /**
  * One room of a floor: a tile grid plus the entities and projectiles inside it.
@@ -61,53 +71,200 @@ export default class Room {
 	 */
 	onSoulCollected = () => {};
 
+	/** @type {Heart[]} Hearts on the floor, waiting to be picked up. */
+	hearts = [];
+
+	/**
+	 * Called when the player picks up a heart. PlayState sets this.
+	 *
+	 * @type {() => void}
+	 */
+	onHeartCollected = () => {};
+
+	/**
+	 * Called once, when the last enemy dies. PlayState sets this.
+	 *
+	 * @type {() => void}
+	 */
+	onCleared = () => {};
+
+	/** @type {"unvisited" | "locked" | "cleared"} */
+	state = RoomState.Unvisited;
+
 	/**
 	 * @param {GameServices} services Shared game services.
-	 * @param {readonly string[]} [layout=DEMO_LAYOUT] Rows of tile characters.
+	 * @param {RoomOptions} [options] What the room looks like and leads to.
 	 */
-	constructor(services, layout = DEMO_LAYOUT) {
-		this.layout = layout;
+	constructor(
+		services,
+		{
+			layout = DEMO_LAYOUT,
+			doorSides = [],
+			exitSide,
+			tileset = LAVA_CRACKS,
+		} = {},
+	) {
+		this.tileset = tileset;
+		this.doors = [...doorSides].map((side) => new Door(side));
+		if (exitSide) {
+			this.doors.push(new Door(exitSide, true));
+		}
+		this.layout = this.cutDoors(layout);
 
-		const sheet = services.images.get(ImageName.Level2Tileset);
 		/**
 		 * @param {number} x Left edge on the tileset, in pixels.
 		 * @param {number} y Top edge on the tileset, in pixels.
-		 * @param {number} [width=TILE_SIZE] Width in pixels.
-		 * @param {number} [height=TILE_SIZE] Height in pixels.
-		 * @returns {Sprite} That piece of the tileset.
+		 * @returns {Sprite} That tile of the tileset.
 		 */
-		const piece = (x, y, width = TILE_SIZE, height = TILE_SIZE) =>
-			new Sprite(sheet, x, y, width, height);
+		const tile = (x, y) =>
+			cutSprite(services, tileset, {
+				x,
+				y,
+				width: TILE_SIZE,
+				height: TILE_SIZE,
+			});
+		const { floor, band } = tileset;
 
 		this.tiles = {
 			// floor[row % 2][col % 2]: the 64x64 floor block repeats seamlessly.
 			floor: [
-				[piece(0, 0), piece(32, 0)],
-				[piece(0, 32), piece(32, 32)],
+				[tile(floor.x, floor.y), tile(floor.x + 32, floor.y)],
+				[tile(floor.x, floor.y + 32), tile(floor.x + 32, floor.y + 32)],
 			],
-			// lava[row % 4][col % 2]: the 64x128 lava block repeats seamlessly.
-			lava: [0, 1, 2, 3].map((row) => [
-				piece(64, row * 32),
-				piece(96, row * 32),
-			]),
-			// Horizontal wall: an 88px brick strip with end caps.
-			band: {
-				left: piece(0, 128),
-				middle: piece(28, 128),
-				right: piece(56, 128),
-			},
+			// The strip repeats on an 8px grid. Its last 8px are a doorway jamb.
+			band: tile(band.x + 32, band.y),
+			jamb: cutSprite(services, tileset, {
+				x: band.x + 80,
+				y: band.y,
+				width: 8,
+				height: TILE_SIZE,
+			}),
 			// Vertical wall: an 18px-wide brick column.
-			column: piece(87, 160, 18, 32),
+			column: cutSprite(services, tileset, tileset.column),
+			doorTrap: cutSprite(services, tileset, tileset.doorTrap.frame),
 		};
 
 		/** @type {Record<string, { sprite: Sprite; footY: number }>} */
-		this.obstacles = {
-			// footY: the row of the sprite where it touches the ground.
-			I: { sprite: piece(128, 0, 32, 64), footY: 63 },
-			H: { sprite: piece(160, 0, 32, 64), footY: 44 },
-		};
+		this.obstacles = {};
+		for (const [letter, { frame, footY }] of Object.entries(
+			tileset.obstacles,
+		)) {
+			this.obstacles[letter] = {
+				sprite: cutSprite(services, tileset, frame),
+				footY,
+			};
+		}
 
 		this.buildHazards(services);
+	}
+
+	/**
+	 * Turns the wall tiles at each door into floor.
+	 *
+	 * @param {readonly string[]} layout Rows of tile characters, walled all around.
+	 * @returns {string[]} A copy of the layout with the door openings in it.
+	 */
+	cutDoors(layout) {
+		const tiles = layout.map((line) => [...line]);
+
+		for (const door of this.doors) {
+			for (const { col, row } of door.tiles) {
+				tiles[row][col] = ".";
+			}
+		}
+
+		return tiles.map((line) => line.join(""));
+	}
+
+	/**
+	 * @param {number} x Canvas x.
+	 * @param {number} y Canvas y.
+	 * @returns {Door | undefined} The door whose opening holds that point, if any.
+	 */
+	getDoorAt(x, y) {
+		const { col, row } = this.worldToGrid(x, y);
+
+		return this.doors.find((door) => door.coversTile(col, row));
+	}
+
+	/**
+	 * Starts the fight the first time the player walks in: the doors lock if
+	 * there's anything to kill. PlayState calls this on every visit.
+	 *
+	 * @returns {void}
+	 */
+	onPlayerEnter() {
+		if (this.state !== RoomState.Unvisited) {
+			return;
+		}
+
+		if (this.entities.length === 0) {
+			this.state = RoomState.Cleared;
+			return;
+		}
+
+		this.state = RoomState.Locked;
+		this.setDoorsLocked(true);
+	}
+
+	/**
+	 * @param {boolean} isLocked Whether traps should block every door.
+	 * @returns {void}
+	 */
+	setDoorsLocked(isLocked) {
+		for (const door of this.doors) {
+			door.isLocked = isLocked;
+		}
+	}
+
+	/**
+	 * Plain floor that's safe to stand on: no walls, obstacles, traps, spawn
+	 * letters, doorways or tiles a fire jet can reach.
+	 *
+	 * @returns {GridCell[]} Tiles where something can be placed.
+	 */
+	getFreeTiles() {
+		const flames = this.hazards
+			.filter((hazard) => hazard instanceof FireJet)
+			.flatMap((jet) => jet.getFlameTiles(this));
+		/** @type {GridCell[]} */
+		const free = [];
+
+		this.layout.forEach((line, row) => {
+			[...line].forEach((tile, col) => {
+				const isTaken =
+					this.doors.some((door) => door.coversTile(col, row)) ||
+					flames.some((flame) => flame.col === col && flame.row === row);
+
+				if (tile === "." && !isTaken) {
+					free.push({ col, row });
+				}
+			});
+		});
+
+		return free;
+	}
+
+	/**
+	 * Puts someone just inside a door. They keep their place along the wall, so
+	 * going in the left half of a doorway comes out of the left half.
+	 *
+	 * @param {Entity} entity Who came in. Must be one tile in size.
+	 * @param {Facing} side Which door they came in by.
+	 * @returns {void}
+	 */
+	placeAtDoor(entity, side) {
+		const { position } = entity;
+
+		if (side === "left") {
+			position.x = this.offsetX + this.tileSize;
+		} else if (side === "right") {
+			position.x = this.offsetX + (this.columns - 2) * this.tileSize;
+		} else if (side === "up") {
+			position.y = this.offsetY + this.tileSize;
+		} else {
+			position.y = this.offsetY + (this.rows - 2) * this.tileSize;
+		}
 	}
 
 	/**
@@ -126,10 +283,12 @@ export default class Room {
 				const y = this.offsetY + row * this.tileSize;
 
 				if (tile === "L") {
-					this.hazards.push(new LavaTile(services, x, y, col, row));
+					this.hazards.push(
+						new LavaTile(services, x, y, col, row, this.tileset),
+					);
 				} else if (tile === "T") {
 					this.hazards.push(
-						new SpikeTrap(services, x, y, (spikeCount % 2) * 0.9),
+						new SpikeTrap(services, x, y, (spikeCount % 2) * 0.9, this.tileset),
 					);
 					spikeCount += 1;
 				} else if (tile in FIRE_JET_DIRECTIONS) {
@@ -140,6 +299,7 @@ export default class Room {
 							y,
 							FIRE_JET_DIRECTIONS[tile],
 							(jetCount % 2) * 1.0,
+							this.tileset,
 						),
 					);
 					jetCount += 1;
@@ -151,11 +311,16 @@ export default class Room {
 	/**
 	 * @param {number} col Tile column.
 	 * @param {number} row Tile row.
-	 * @returns {boolean} Whether the tile blocks movement (outside the grid counts as solid).
+	 * @returns {boolean} Whether the tile blocks movement (outside the grid and locked doors count as solid).
 	 */
 	isSolidTile(col, row) {
 		const tile = this.layout[row]?.[col];
-		return tile === undefined || tile === "#" || OBSTACLES.has(tile);
+		return (
+			tile === undefined ||
+			tile === "#" ||
+			OBSTACLES.has(tile) ||
+			this.doors.some((door) => door.isLocked && door.coversTile(col, row))
+		);
 	}
 
 	/**
@@ -165,49 +330,6 @@ export default class Room {
 	 */
 	isHazardTile(col, row) {
 		return this.hazards.some((hazard) => hazard.coversTile(col, row, this));
-	}
-
-	/**
-	 * Open ground that walls should face: floor, lava or a spawn letter. Not walls or obstacles.
-	 *
-	 * @param {number} col Tile column.
-	 * @param {number} row Tile row.
-	 * @returns {boolean} Whether the tile is open ground.
-	 */
-	isOpen(col, row) {
-		const tile = this.layout[row]?.[col];
-		return tile !== undefined && tile !== "#" && !OBSTACLES.has(tile);
-	}
-
-	/**
-	 * A wall with open ground above or below it, drawn as part of a horizontal brick band.
-	 *
-	 * @param {number} col Tile column.
-	 * @param {number} row Tile row.
-	 * @returns {boolean} Whether it's a horizontal wall.
-	 */
-	isBandWall(col, row) {
-		return (
-			this.layout[row]?.[col] === "#" &&
-			(this.isOpen(col, row - 1) || this.isOpen(col, row + 1))
-		);
-	}
-
-	/**
-	 * Where to place the thin wall column inside this tile, so it hugs the open side.
-	 *
-	 * @param {number} col Tile column.
-	 * @param {number} row Tile row.
-	 * @returns {number | null} X offset in pixels, or null if no open ground beside it.
-	 */
-	getColumnOffset(col, row) {
-		const openLeft = this.isOpen(col - 1, row);
-		const openRight = this.isOpen(col + 1, row);
-
-		if (openLeft && openRight) return 7; // Centered.
-		if (openRight) return 14; // Pushed to the right edge.
-		if (openLeft) return 0; // Pushed to the left edge.
-		return null;
 	}
 
 	/**
@@ -306,6 +428,9 @@ export default class Room {
 	 * @returns {void}
 	 */
 	update(dt) {
+		for (const door of this.doors) {
+			door.update(dt);
+		}
 		for (const entity of this.entities) {
 			entity.update(dt, this);
 		}
@@ -318,6 +443,12 @@ export default class Room {
 		}
 		this.entities = this.entities.filter((e) => !e.isRemoved);
 
+		if (this.state === RoomState.Locked && this.entities.length === 0) {
+			this.state = RoomState.Cleared;
+			this.setDoorsLocked(false);
+			this.onCleared();
+		}
+
 		for (const projectile of this.projectiles) {
 			projectile.update(dt, this);
 		}
@@ -328,6 +459,11 @@ export default class Room {
 		}
 		this.souls = this.souls.filter((s) => !s.isRemoved);
 
+		for (const heart of this.hearts) {
+			heart.update(this);
+		}
+		this.hearts = this.hearts.filter((h) => !h.isRemoved);
+
 		if (this.player) {
 			for (const hazard of this.hazards) {
 				hazard.update(dt, this);
@@ -336,7 +472,7 @@ export default class Room {
 	}
 
 	/**
-	 * Draws one wall tile, picking the band or column piece from its neighbours.
+	 * Draws the perimeter by side. A doorway breaks the wall without turning it.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {number} col Tile column.
@@ -346,28 +482,53 @@ export default class Room {
 	 * @returns {void}
 	 */
 	renderWall(context, col, row, x, y) {
-		if (this.isBandWall(col, row)) {
-			const { band } = this.tiles;
-			let piece = band.middle;
-			if (!this.isBandWall(col - 1, row)) {
-				piece = band.left;
-			} else if (!this.isBandWall(col + 1, row)) {
-				piece = band.right;
+		const { band, column, jamb } = this.tiles;
+		const left = col === 0;
+		const right = col === this.columns - 1;
+		const horizontal = row === 0 || row === this.rows - 1;
+
+		// Side columns own all four corners, even beside an open side door.
+		if (
+			left ||
+			right ||
+			(!horizontal &&
+				this.layout[row]?.[col + 1] !== "#" &&
+				this.layout[row]?.[col - 1] !== "#")
+		) {
+			const gap = this.tileSize - column.width;
+			const offset = left ? gap : right ? 0 : gap / 2;
+			column.render(context, x + offset, y);
+			if (column.height < this.tileSize) {
+				// The first sheet is one pixel short. Repeat only its last scanline.
+				context.drawImage(
+					column.graphic.image,
+					column.x,
+					column.y + column.height - 1,
+					column.width,
+					1,
+					x + offset,
+					y + column.height,
+					column.width,
+					this.tileSize - column.height,
+				);
 			}
-			piece.render(context, x, y);
 			return;
 		}
 
-		// Side wall, or a corner continuing the column from above or below.
-		const offset =
-			this.getColumnOffset(col, row) ??
-			this.getColumnOffset(col, row + 1) ??
-			this.getColumnOffset(col, row - 1);
+		band.render(context, x, y);
+		if (!horizontal) return;
 
-		if (offset !== null) {
-			this.tiles.column.render(context, x + offset, y);
+		// The sheet has only a right-facing jamb. Mirror it across the opening.
+		if (this.layout[row][col + 1] === ".") {
+			jamb.render(context, x + this.tileSize - jamb.width, y);
 		}
-		// Otherwise: solid rock between walls, left as black void.
+		if (this.layout[row][col - 1] === ".") {
+			context.save();
+			context.translate(x + jamb.width, y);
+			context.scale(-1, 1);
+			jamb.render(context, 0, 0);
+			context.restore();
+		}
 	}
 
 	/**
@@ -399,6 +560,10 @@ export default class Room {
 			});
 		});
 
+		for (const door of this.doors) {
+			door.render(context, this);
+		}
+
 		// Pass 1.5: floor hazards (lava, spikes, fire jets) underneath entities and obstacles.
 		for (const hazard of this.hazards) {
 			hazard.render(context, this);
@@ -420,6 +585,9 @@ export default class Room {
 
 		for (const soul of this.souls) {
 			soul.render(context);
+		}
+		for (const heart of this.hearts) {
+			heart.render(context);
 		}
 		for (const entity of this.entities) {
 			entity.render(context);

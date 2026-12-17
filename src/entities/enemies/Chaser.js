@@ -38,32 +38,43 @@ export default class Chaser extends Enemy {
 	 * @param {GameServices} services Browser and game services.
 	 * @param {number} x Initial x position in pixels.
 	 * @param {number} y Initial y position in pixels.
+	 * @param {number} [floorIndex] Zero-based floor for sprite selection.
 	 */
-	constructor(services, x, y) {
+	constructor(services, x, y, floorIndex = 0) {
 		super(services, x, y, CHASER_HEALTH, CHASER_DAMAGE, CHASER_SOUL_VALUE);
+		const alternate = floorIndex === 1;
+		const sheet = alternate
+			? ImageName.FallenAngelChaser
+			: ImageName.DemonChaser;
+		this.artOverhang = alternate ? 16 : 0;
+		/** @param {number} row Sheet row.
+		 * @param {number} count Number of frames.
+		 * @param {number} [start] Starting column.
+		 */
+		const frames = (row, count, start = 0) =>
+			this.loadSpriteRow(
+				sheet,
+				row,
+				start,
+				count,
+				alternate ? 32 : 32,
+				32 + this.artOverhang,
+			);
 
 		this.walkAnimations = {
 			left: new Animation(
-				this.loadSpriteRow(ImageName.DemonChaser, 1, 0, 4),
+				frames(1, alternate ? 2 : 4),
 				Chaser.WALK_ANIM_INTERVAL,
 			),
 			right: new Animation(
-				this.loadSpriteRow(ImageName.DemonChaser, 3, 0, 4),
+				frames(3, alternate ? 2 : 4),
 				Chaser.WALK_ANIM_INTERVAL,
 			),
 		};
 
 		this.deathAnimations = {
-			left: new Animation(
-				this.loadSpriteRow(ImageName.DemonChaser, 6, 0, 3),
-				Chaser.DEATH_ANIM_INTERVAL,
-				1,
-			),
-			right: new Animation(
-				this.loadSpriteRow(ImageName.DemonChaser, 7, 0, 3),
-				Chaser.DEATH_ANIM_INTERVAL,
-				1,
-			),
+			left: new Animation(frames(6, 3), Chaser.DEATH_ANIM_INTERVAL, 1),
+			right: new Animation(frames(7, 3), Chaser.DEATH_ANIM_INTERVAL, 1),
 		};
 	}
 

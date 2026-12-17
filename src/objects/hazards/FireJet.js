@@ -10,6 +10,7 @@ import {
 } from "@src/config.js";
 import { Direction, ImageName } from "@src/enums.js";
 import Hazard from "@src/objects/hazards/Hazard.js";
+import { cutSprite, LAVA_CRACKS } from "@src/world/tilesets.js";
 
 /**
  * Rotation angles for the ImpShooter flame sprite (which faces left by default)
@@ -53,8 +54,16 @@ export default class FireJet extends Hazard {
 	 * @param {number} y Top-left y position of the emitter tile in pixels.
 	 * @param {Facing} direction Cardinal direction the flame shoots.
 	 * @param {number} [initialDelay=0] Optional offset in seconds to stagger jets.
+	 * @param {Tileset} [tileset=LAVA_CRACKS] Look of the floor it's on.
 	 */
-	constructor(services, x, y, direction, initialDelay = 0) {
+	constructor(
+		services,
+		x,
+		y,
+		direction,
+		initialDelay = 0,
+		tileset = LAVA_CRACKS,
+	) {
 		super(services, x, y, FIRE_JET_DAMAGE, {
 			idle: FIRE_JET_IDLE_DURATION,
 			warning: FIRE_JET_WARNING_DURATION,
@@ -63,9 +72,8 @@ export default class FireJet extends Hazard {
 		});
 		this.direction = direction;
 
-		// Short stone pedestal from Level2Tileset serves as the emitter block.
-		const level2Sheet = services.images.get(ImageName.Level2Tileset);
-		this.emitterSprite = new Sprite(level2Sheet, 192, 32, TILE_SIZE, TILE_SIZE);
+		// A short stone pedestal from the floor's tileset is the emitter block.
+		this.emitterSprite = cutSprite(services, tileset, tileset.jetBase);
 
 		// 4-frame animated flame sliced from ImpShooter row 0, columns 5-8.
 		const flameSheet = services.images.get(ImageName.ImpShooter);

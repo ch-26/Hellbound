@@ -45,21 +45,32 @@ export default class Charger extends Enemy {
 	 * @param {GameServices} services Browser and game services.
 	 * @param {number} x Initial x position in pixels.
 	 * @param {number} y Initial y position in pixels.
+	 * @param {number} [floorIndex] Zero-based floor for sprite selection.
 	 */
-	constructor(services, x, y) {
+	constructor(services, x, y, floorIndex = 0) {
 		super(services, x, y, CHARGER_HEALTH, CHARGER_DAMAGE, CHARGER_SOUL_VALUE);
+		const alternate = floorIndex === 1;
+		const sheet = alternate
+			? ImageName.LargeSkullCharger
+			: ImageName.SmallSkullCharger;
+		/** @param {number} row Sheet row.
+		 * @param {number} count Number of frames.
+		 * @param {number} [start] Starting column.
+		 */
+		const frames = (row, count, start = 0) =>
+			this.loadSpriteRow(sheet, row, start, count, alternate ? 48 : 32);
 
 		this.sprites = {
-			idleLeft: this.loadSpriteRow(ImageName.SmallSkullCharger, 1, 0, 2),
-			idleRight: this.loadSpriteRow(ImageName.SmallSkullCharger, 3, 0, 2),
-			windupLeft: this.loadSpriteRow(ImageName.SmallSkullCharger, 4, 0, 4),
-			windupRight: this.loadSpriteRow(ImageName.SmallSkullCharger, 7, 0, 4),
-			chargeLeft: this.loadSpriteRow(ImageName.SmallSkullCharger, 5, 0, 1)[0],
-			chargeRight: this.loadSpriteRow(ImageName.SmallSkullCharger, 8, 0, 1)[0],
-			stunnedLeft: this.loadSpriteRow(ImageName.SmallSkullCharger, 6, 0, 1)[0],
-			stunnedRight: this.loadSpriteRow(ImageName.SmallSkullCharger, 9, 0, 1)[0],
-			dyingLeft: this.loadSpriteRow(ImageName.SmallSkullCharger, 0, 4, 3),
-			dyingRight: this.loadSpriteRow(ImageName.SmallSkullCharger, 1, 4, 3),
+			idleLeft: frames(1, alternate ? 4 : 2),
+			idleRight: frames(3, alternate ? 4 : 2),
+			windupLeft: frames(4, 4),
+			windupRight: frames(7, 4),
+			chargeLeft: frames(5, 1)[0],
+			chargeRight: frames(8, 1)[0],
+			stunnedLeft: frames(6, 1)[0],
+			stunnedRight: frames(9, 1)[0],
+			dyingLeft: alternate ? frames(10, 3) : frames(0, 3, 4),
+			dyingRight: alternate ? frames(11, 3) : frames(1, 3, 4),
 		};
 
 		this.stateMachine.add(
