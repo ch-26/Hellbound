@@ -142,18 +142,19 @@ stateDiagram-v2
 ### Boss
 
 ```mermaid
+    stateDiagram-v2
     [*] --> Intro
-    Intro --> Idle : opening animation ends
-    Idle --> FireBreath : attack timer ends
-    Idle --> HandSlam : attack timer ends
-    Idle --> Lasers : attack timer ends (phase 2 only)
+    Intro --> Idle : intro animation ends
+    Idle --> FireBreath : idle timer ends
+    Idle --> HandSlam : idle timer ends
+    Idle --> Lasers : idle timer ends, phase 2 only
     FireBreath --> Idle : fireballs fired
     HandSlam --> Idle : both hands slammed
-    Lasers --> Idle : beams stop
-    HandSlam --> Transition : arm hit, health drops to 50% (phase 1 only)
-    Transition --> Idle : head bursts, phase 2 starts
+    Lasers --> Idle : lasers end
+    HandSlam --> Transition : arm hit, health below half
+    Transition --> Idle : transition animation ends
     HandSlam --> Dying : arm hit, health reaches 0
-    Dying --> [*] : body fades (soul, free pick, trapdoor spawn)
+    Dying --> [*] : death animation ends
 ```
 
 ### Room
