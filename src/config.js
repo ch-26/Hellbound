@@ -59,5 +59,22 @@ export const FIRE_JET_WARNING_DURATION = 0.5;
 export const FIRE_JET_ACTIVE_DURATION = 1.2;
 export const FIRE_JET_MAX_TILES = 4;
 
+// Chance for each upgrade card to be a rare ability card instead of a stat card.
+export const ABILITY_CARD_CHANCE = 0.49;
+
 // Each stat upgrade adds this much of the base value (0.2 = +20%).
 export const UPGRADE_BONUS = 0.2;
+
+// Saw upgrade: a saw that circles the player.
+export const SAW_ORBIT_RADIUS = 36; // Pixels from the player's center.
+export const SAW_ORBIT_DURATION = 1.2; // Seconds for one full circle.
+export const SAW_DAMAGE = 1;
+export const SAW_SIZE = 22; // Hitbox size in pixels (the sprite is 27x27).
+export const SAW_HIT_COOLDOWN = 0.5; // Seconds before it can hurt the same enemy again.
+
+// Fireball upgrade: press Space to shoot a fireball where the player is facing.
+export const FIREBALL_SPEED = 220; // Pixels per second.
+export const FIREBALL_DAMAGE = 1;
+
+// Demonic Arm upgrade: the sword turns black and each pick makes it this much bigger.
+export const DEMONIC_ARM_BONUS = 0.33;
