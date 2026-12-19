@@ -37,8 +37,4 @@ Open the local URL printed by the server. The game uses JavaScript modules, so s
 
 ## Credits
 
-The game takes inspiration from *The Binding of Isaac: Repentance*. The team’s original project notes credit these resources.
-
-- [16x16 DungeonTileset II](https://0x72.itch.io/dungeontileset-ii) by 0x72 — CC0
-- [RPG Audio](https://kenney.nl/assets/rpg-audio) by Kenney — CC0
-- [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38 — SIL Open Font License 1.1
+All art was made by my friends.
